@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Bus Booking{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <i class="fas fa-sign-in-alt"></i>
+                <h2>Welcome Back!</h2>
+                <p>Login to manage your bookings</p>
+            </div>
+            
+            <form action="{{ url_for('passenger.login') }}" method="POST" class="auth-form">
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <div class="input-icon">
+                        <i class="fas fa-envelope"></i>
+                        <input type="email" id="email" name="email" class="form-control" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="phone">Phone Number</label>
+                    <div class="input-icon">
+                        <i class="fas fa-phone"></i>
+                        <input type="tel" id="phone" name="phone" class="form-control" 
+                               pattern="[0-9]{10}" title="10-digit phone number" required>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn-submit">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+                
+                <div class="auth-footer">
+                    Don't have an account? <a href="{{ url_for('passenger.register') }}">Register here</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,406 @@
+{% extends "base.html" %}
+
+{% block title %}{{ route.route_name }} - Route Details{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <h1><i class="fas fa-route"></i> Route Details</h1>
+        <p>{{ route.route_name }}</p>
+    </div>
+</section>
+
+<section class="route-details-section">
+    <div class="container">
+        <div class="route-info-card">
+            <div class="route-header">
+                <div class="route-cities">
+                    <div class="city-box">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <h2>{{ route.source_city }}</h2>
+                        <span class="label">Origin</span>
+                    </div>
+                    <div class="route-arrow">
+                        <i class="fas fa-arrow-right"></i>
+                    </div>
+                    <div class="city-box">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <h2>{{ route.destination_city }}</h2>
+                        <span class="label">Destination</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="route-stats">
+                <div class="stat-item">
+                    <i class="fas fa-road"></i>
+                    <div class="stat-content">
+                        <span class="stat-value">{{ route.distance_km }} km</span>
+                        <span class="stat-label">Distance</span>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-clock"></i>
+                    <div class="stat-content">
+                        <span class="stat-value">{{ route.duration_hours }} hrs</span>
+                        <span class="stat-label">Duration</span>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-rupee-sign"></i>
+                    <div class="stat-content">
+                        <span class="stat-value">{{ route.base_fare|currency }}</span>
+                        <span class="stat-label">Starting Fare</span>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-calendar-alt"></i>
+                    <div class="stat-content">
+                        <span class="stat-value">{{ schedules|length }}</span>
+                        <span class="stat-label">Available Schedules</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="schedules-section">
+            <h2><i class="fas fa-calendar-check"></i> Available Schedules</h2>
+            
+            {% if schedules %}
+                <div class="schedules-grid">
+                    {% for schedule in schedules %}
+                        <div class="schedule-item">
+                            <div class="schedule-date">
+                                <i class="fas fa-calendar"></i>
+                                <span>{{ schedule.departure_date.strftime('%d %b %Y') if schedule.departure_date is not string else schedule.departure_date }}</span>
+                            </div>
+                            
+                            <div class="schedule-time">
+                                <div class="time-block">
+                                    <span class="time">{{ schedule.departure_time|timeformat }}</span>
+                                    <span class="label">Departure</span>
+                                </div>
+                                <i class="fas fa-arrow-right"></i>
+                                <div class="time-block">
+                                    <span class="time">{{ schedule.arrival_time|timeformat }}</span>
+                                    <span class="label">Arrival</span>
+                                </div>
+                            </div>
+                            
+                            <div class="schedule-bus">
+                                <div class="bus-details">
+                                    <h4>{{ schedule.operator_name }}</h4>
+                                    <p>{{ schedule.bus_number }} - {{ schedule.bus_type }}</p>
+                                </div>
+                                <span class="bus-tag">{{ schedule.total_seats }} Seats</span>
+                            </div>
+                            
+                            <div class="schedule-availability">
+                                <div class="seats-available">
+                                    <i class="fas fa-chair"></i>
+                                    <span>{{ schedule.available_seats }} / {{ schedule.total_seats }} available</span>
+                                </div>
+                                <div class="fare">
+                                    <span class="amount">{{ schedule.fare_amount|currency }}</span>
+                                    <span class="per-seat">per seat</span>
+                                </div>
+                            </div>
+                            
+                            <div class="schedule-actions">
+                                {% if schedule.available_seats > 0 %}
+                                    <a href="{{ url_for('booking.select_seats', schedule_id=schedule.schedule_id) }}" 
+                                       class="btn-primary">
+                                        <i class="fas fa-ticket-alt"></i> Book Now
+                                    </a>
+                                {% else %}
+                                    <button class="btn-disabled" disabled>Sold Out</button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="no-schedules">
+                    <i class="fas fa-calendar-times"></i>
+                    <h3>No Schedules Available</h3>
+                    <p>Currently, there are no active schedules for this route.</p>
+                    <p>Please check back later or contact support.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="back-link">
+            <a href="{{ url_for('routes') }}" class="btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to All Routes
+            </a>
+        </div>
+    </div>
+</section>
+
+<style>
+.route-details-section {
+    padding: 2rem 0;
+}
+
+.route-info-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    padding: 2rem;
+    margin-bottom: 2rem;
+}
+
+.route-header {
+    margin-bottom: 2rem;
+}
+
+.route-cities {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 3rem;
+    flex-wrap: wrap;
+}
+
+.city-box {
+    text-align: center;
+}
+
+.city-box i {
+    font-size: 2rem;
+    color: var(--primary-color);
+    margin-bottom: 0.5rem;
+}
+
+.city-box h2 {
+    font-size: 1.8rem;
+    color: var(--text-dark);
+    margin: 0.5rem 0;
+}
+
+.city-box .label {
+    color: var(--text-light);
+    font-size: 0.9rem;
+}
+
+.route-arrow {
+    font-size: 2rem;
+    color: var(--primary-color);
+}
+
+.route-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-top: 2rem;
+    padding-top: 2rem;
+    border-top: 2px solid var(--border-color);
+}
+
+.stat-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.stat-item i {
+    font-size: 2rem;
+    color: var(--primary-color);
+}
+
+.stat-content {
+    display: flex;
+    flex-direction: column;
+}
+
+.stat-value {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--text-dark);
+}
+
+.stat-label {
+    font-size: 0.85rem;
+    color: var(--text-light);
+}
+
+.schedules-section {
+    margin: 2rem 0;
+}
+
+.schedules-section h2 {
+    font-size: 1.8rem;
+    color: var(--text-dark);
+    margin-bottom: 1.5rem;
+}
+
+.schedules-section h2 i {
+    color: var(--primary-color);
+    margin-right: 0.5rem;
+}
+
+.schedules-grid {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.schedule-item {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    padding: 1.5rem;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 1.5rem;
+    align-items: center;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.schedule-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.schedule-date {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background: var(--light-gray);
+    border-radius: 6px;
+}
+
+.schedule-date i {
+    color: var(--primary-color);
+}
+
+.schedule-time {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.time-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.time-block .time {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--text-dark);
+}
+
+.time-block .label {
+    font-size: 0.85rem;
+    color: var(--text-light);
+}
+
+.schedule-bus {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+.bus-details h4 {
+    margin: 0;
+    color: var(--text-dark);
+}
+
+.bus-details p {
+    margin: 0.25rem 0 0;
+    color: var(--text-light);
+    font-size: 0.9rem;
+}
+
+.bus-tag {
+    background: var(--accent-color);
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+}
+
+.schedule-availability {
+    text-align: right;
+}
+
+.seats-available {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    justify-content: flex-end;
+    margin-bottom: 0.5rem;
+}
+
+.seats-available i {
+    color: var(--success-color);
+}
+
+.fare .amount {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--primary-color);
+}
+
+.fare .per-seat {
+    font-size: 0.85rem;
+    color: var(--text-light);
+    display: block;
+}
+
+.schedule-actions {
+    display: flex;
+    align-items: center;
+}
+
+.no-schedules {
+    text-align: center;
+    padding: 3rem;
+    background: white;
+    border-radius: 8px;
+}
+
+.no-schedules i {
+    font-size: 4rem;
+    color: var(--text-light);
+    margin-bottom: 1rem;
+}
+
+.no-schedules h3 {
+    color: var(--text-dark);
+    margin-bottom: 0.5rem;
+}
+
+.no-schedules p {
+    color: var(--text-light);
+    margin: 0.5rem 0;
+}
+
+.back-link {
+    margin-top: 2rem;
+    text-align: center;
+}
+
+@media (max-width: 768px) {
+    .schedule-item {
+        grid-template-columns: 1fr;
+        text-align: center;
+    }
+    
+    .schedule-availability {
+        text-align: center;
+    }
+    
+    .seats-available {
+        justify-content: center;
+    }
+    
+    .schedule-bus {
+        flex-direction: column;
+    }
+}
+</style>
+{% endblock %}

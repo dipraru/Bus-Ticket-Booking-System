@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Select Seats - Bus Booking{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <h1><i class="fas fa-chair"></i> Select Your Seats</h1>
+        <p>{{ schedule.source_city }} → {{ schedule.destination_city }}</p>
+    </div>
+</section>
+
+<section class="seat-selection-section">
+    <div class="container">
+        <div class="seat-layout-container">
+            <!-- Bus Details -->
+            <div class="bus-details-card">
+                <h3>{{ schedule.operator_name }}</h3>
+                <div class="detail-row">
+                    <span>Bus Number:</span>
+                    <strong>{{ schedule.bus_number }}</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Type:</span>
+                    <strong>{{ schedule.bus_type }}</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Date:</span>
+                    <strong>{{ schedule.departure_date }}</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Departure:</span>
+                    <strong>{{ schedule.departure_time }}</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Arrival:</span>
+                    <strong>{{ schedule.arrival_time }}</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Fare per seat:</span>
+                    <strong>{{ schedule.fare_amount|currency }}</strong>
+                </div>
+            </div>
+
+            <!-- Seat Layout -->
+            <div class="seat-layout-card">
+                <div class="seat-legend">
+                    <div class="legend-item">
+                        <div class="seat available"></div>
+                        <span>Available</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="seat selected"></div>
+                        <span>Selected</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="seat booked"></div>
+                        <span>Booked</span>
+                    </div>
+                </div>
+
+                <div class="bus-layout">
+                    <div class="driver-seat">
+                        <i class="fas fa-steering-wheel"></i>
+                        <span>Driver</span>
+                    </div>
+                    
+                    <form action="{{ url_for('booking.confirm_booking') }}" method="POST" id="seatForm">
+                        <input type="hidden" name="schedule_id" value="{{ schedule.schedule_id }}">
+                        
+                        <div class="seats-grid">
+                            {% set booked_list = booked_seats | map(attribute='seat_number') | list %}
+                            {% for i in range(1, schedule.total_seats + 1) %}
+                                {% if i in booked_list %}
+                                    <div class="seat booked" title="Seat {{ i }} - Booked">{{ i }}</div>
+                                {% else %}
+                                    <label class="seat available" data-seat="{{ i }}">
+                                        <input type="checkbox" name="seats" value="{{ i }}" 
+                                               onchange="updateSelection()">
+                                        <span>{{ i }}</span>
+                                    </label>
+                                {% endif %}
+                                
+                                {% if i % 4 == 2 %}
+                                    <div class="aisle"></div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Booking Summary -->
+            <div class="booking-summary-card">
+                <h3>Booking Summary</h3>
+                <div id="selectedSeatsInfo">
+                    <p class="no-seats">No seats selected</p>
+                </div>
+                <div id="fareBreakdown" style="display: none;">
+                    <div class="summary-row">
+                        <span>Base Fare:</span>
+                        <span id="baseFare">₹0.00</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>GST (18%):</span>
+                        <span id="gst">₹0.00</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Service Charge:</span>
+                        <span id="serviceCharge">₹50.00</span>
+                    </div>
+                    <hr>
+                    <div class="summary-row total">
+                        <span>Total Amount:</span>
+                        <span id="totalFare">₹0.00</span>
+                    </div>
+                </div>
+                <button type="submit" form="seatForm" class="btn-proceed" id="proceedBtn" disabled>
+                    Proceed to Payment <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+const baseFarePerSeat = {{ schedule.fare_amount }};
+let selectedSeats = [];
+
+function updateSelection() {
+    const checkboxes = document.querySelectorAll('input[name="seats"]:checked');
+    selectedSeats = Array.from(checkboxes).map(cb => cb.value);
+    
+    // Update UI
+    document.querySelectorAll('.seat.available').forEach(seat => {
+        seat.classList.remove('selected');
+    });
+    
+    checkboxes.forEach(cb => {
+        cb.closest('.seat').classList.add('selected');
+    });
+    
+    // Update summary
+    if (selectedSeats.length > 0) {
+        const numSeats = selectedSeats.length;
+        const baseFare = baseFarePerSeat * numSeats;
+        const gst = baseFare * 0.18;
+        const serviceCharge = 50;
+        const total = baseFare + gst + serviceCharge;
+        
+        document.getElementById('selectedSeatsInfo').innerHTML = `
+            <div class="selected-seats-list">
+                <strong>Selected Seats:</strong>
+                <div class="seats-badges">
+                    ${selectedSeats.map(s => `<span class="seat-badge">${s}</span>`).join('')}
+                </div>
+                <p class="seat-count">${numSeats} seat${numSeats > 1 ? 's' : ''} selected</p>
+            </div>
+        `;
+        
+        document.getElementById('baseFare').textContent = `₹${baseFare.toFixed(2)}`;
+        document.getElementById('gst').textContent = `₹${gst.toFixed(2)}`;
+        document.getElementById('totalFare').textContent = `₹${total.toFixed(2)}`;
+        
+        document.getElementById('fareBreakdown').style.display = 'block';
+        document.getElementById('proceedBtn').disabled = false;
+    } else {
+        document.getElementById('selectedSeatsInfo').innerHTML = '<p class="no-seats">No seats selected</p>';
+        document.getElementById('fareBreakdown').style.display = 'none';
+        document.getElementById('proceedBtn').disabled = true;
+    }
+}
+</script>
+{% endblock %}

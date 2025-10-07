@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}All Routes - Bus Booking{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <h1><i class="fas fa-route"></i> All Bus Routes</h1>
+        <p>Explore our extensive network of bus routes</p>
+    </div>
+</section>
+
+<section class="routes-section">
+    <div class="container">
+        {% if routes %}
+            <div class="routes-grid">
+                {% for route in routes %}
+                    <div class="route-card">
+                        <div class="route-header">
+                            <h3>{{ route.source_city }} <i class="fas fa-arrow-right"></i> {{ route.destination_city }}</h3>
+                        </div>
+                        <div class="route-body">
+                            <div class="route-info">
+                                <span><i class="fas fa-road"></i> {{ route.distance_km }} km</span>
+                                <span><i class="fas fa-clock"></i> {{ route.duration_hours }} hrs</span>
+                            </div>
+                            <div class="route-fare">
+                                <span class="label">Starting from</span>
+                                <span class="price">{{ route.base_fare|currency }}</span>
+                            </div>
+                            {% if route.schedule_count %}
+                                <div class="route-schedules">
+                                    <i class="fas fa-calendar-check"></i> {{ route.schedule_count }} schedules available
+                                </div>
+                            {% else %}
+                                <div class="route-schedules">
+                                    <i class="fas fa-calendar-times"></i> No schedules available
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="route-footer">
+                            <a href="{{ url_for('route_details', route_id=route.route_id) }}" class="btn-view">
+                                View Schedules <i class="fas fa-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="no-results">
+                <i class="fas fa-route"></i>
+                <h2>No Routes Available</h2>
+                <p>We're working on adding more routes. Please check back soon!</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<style>
+.routes-section {
+    padding: 2rem 0;
+    min-height: 50vh;
+}
+</style>
+{% endblock %}

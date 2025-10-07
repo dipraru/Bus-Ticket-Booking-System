@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Search Results - Bus Booking{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <h1><i class="fas fa-search"></i> Search Results</h1>
+        <p>{{ source }} <i class="fas fa-arrow-right"></i> {{ destination }} on {{ date }}</p>
+    </div>
+</section>
+
+<section class="search-results-section">
+    <div class="container">
+        {% if schedules %}
+            <div class="results-header">
+                <h2>{{ schedules|length }} Bus{% if schedules|length != 1 %}es{% endif %} Found</h2>
+                <div class="filter-options">
+                    <select id="sortBy" class="form-control" onchange="sortResults(this.value)">
+                        <option value="time">Sort by: Departure Time</option>
+                        <option value="fare-low">Fare: Low to High</option>
+                        <option value="fare-high">Fare: High to Low</option>
+                        <option value="seats">Available Seats</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="schedules-list" id="schedulesList">
+                {% for schedule in schedules %}
+                    <div class="schedule-card" data-time="{{ schedule.departure_time }}" 
+                         data-fare="{{ schedule.fare_amount }}" data-seats="{{ schedule.available_seats }}">
+                        <div class="schedule-header">
+                            <div class="bus-info">
+                                <h3>{{ schedule.operator_name }}</h3>
+                                <p class="bus-number">{{ schedule.bus_number }}</p>
+                                <span class="bus-type {{ schedule.bus_type }}">{{ schedule.bus_type }}</span>
+                            </div>
+                            <div class="fare-info">
+                                <span class="fare-label">Fare</span>
+                                <span class="fare-amount">{{ schedule.fare_amount|currency }}</span>
+                                <span class="fare-note">per seat</span>
+                            </div>
+                        </div>
+                        
+                        <div class="schedule-body">
+                            <div class="time-info">
+                                <div class="departure">
+                                    <span class="time">{{ schedule.departure_time|timeformat }}</span>
+                                    <span class="city">{{ schedule.source_city }}</span>
+                                </div>
+                                <div class="journey-line">
+                                    <span class="duration">{{ schedule.duration_hours }} hrs</span>
+                                    <div class="line"></div>
+                                    <span class="distance">{{ schedule.distance_km }} km</span>
+                                </div>
+                                <div class="arrival">
+                                    <span class="time">{{ schedule.arrival_time|timeformat }}</span>
+                                    <span class="city">{{ schedule.destination_city }}</span>
+                                </div>
+                            </div>
+                            
+                            <div class="seats-info">
+                                <i class="fas fa-chair"></i>
+                                <span class="seats-count">{{ schedule.available_seats }} / {{ schedule.total_seats }}</span>
+                                <span class="seats-label">seats available</span>
+                            </div>
+                        </div>
+                        
+                        {% if schedule.amenities %}
+                            <div class="amenities">
+                                <i class="fas fa-info-circle"></i>
+                                <span>{{ schedule.amenities }}</span>
+                            </div>
+                        {% endif %}
+                        
+                        <div class="schedule-footer">
+                            {% if schedule.available_seats > 0 %}
+                                <a href="{{ url_for('booking.select_seats', schedule_id=schedule.schedule_id) }}" 
+                                   class="btn-book">
+                                    Select Seats <i class="fas fa-arrow-right"></i>
+                                </a>
+                            {% else %}
+                                <button class="btn-disabled" disabled>Sold Out</button>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="no-results">
+                <i class="fas fa-bus-alt"></i>
+                <h2>No Buses Found</h2>
+                <p>Sorry, we couldn't find any buses for this route on the selected date.</p>
+                <p>Try searching for a different date or route.</p>
+                <a href="{{ url_for('index') }}" class="btn-primary">
+                    <i class="fas fa-search"></i> New Search
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<script>
+function sortResults(criteria) {
+    const container = document.getElementById('schedulesList');
+    const cards = Array.from(container.getElementsByClassName('schedule-card'));
+    
+    cards.sort((a, b) => {
+        switch(criteria) {
+            case 'fare-low':
+                return parseFloat(a.dataset.fare) - parseFloat(b.dataset.fare);
+            case 'fare-high':
+                return parseFloat(b.dataset.fare) - parseFloat(a.dataset.fare);
+            case 'seats':
+                return parseInt(b.dataset.seats) - parseInt(a.dataset.seats);
+            case 'time':
+            default:
+                return a.dataset.time.localeCompare(b.dataset.time);
+        }
+    });
+    
+    cards.forEach(card => container.appendChild(card));
+}
+</script>
+{% endblock %}

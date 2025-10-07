@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Bus Ticket Booking System{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+    <div class="hero-overlay"></div>
+    <div class="container hero-content">
+        <h1 class="hero-title">Book Your Bus Tickets Online</h1>
+        <p class="hero-subtitle">Safe, Comfortable & Affordable Bus Travel Across India</p>
+        
+        <!-- Search Form -->
+        <div class="search-box">
+            <form action="{{ url_for('search_results') }}" method="GET" class="search-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><i class="fas fa-map-marker-alt"></i> From</label>
+                        <select name="source" required class="form-control">
+                            <option value="">Select Source City</option>
+                            {% for city in cities %}
+                                <option value="{{ city.city }}">{{ city.city }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="form-group swap-btn-container">
+                        <button type="button" class="swap-btn" onclick="swapCities()">
+                            <i class="fas fa-exchange-alt"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><i class="fas fa-map-marker-alt"></i> To</label>
+                        <select name="destination" required class="form-control">
+                            <option value="">Select Destination City</option>
+                            {% for city in cities %}
+                                <option value="{{ city.city }}">{{ city.city }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><i class="fas fa-calendar"></i> Date</label>
+                        <input type="date" name="date" required class="form-control" 
+                               min="{{ (datetime.now()).strftime('%Y-%m-%d') }}">
+                    </div>
+                    
+                    <div class="form-group">
+                        <button type="submit" class="btn-search">
+                            <i class="fas fa-search"></i> Search Buses
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<!-- Statistics Section -->
+<section class="stats-section">
+    <div class="container">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fas fa-route"></i></div>
+                <div class="stat-number">{{ stats.total_routes }}+</div>
+                <div class="stat-label">Routes</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fas fa-bus"></i></div>
+                <div class="stat-number">{{ stats.total_buses }}+</div>
+                <div class="stat-label">Buses</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fas fa-ticket-alt"></i></div>
+                <div class="stat-number">{{ stats.total_bookings }}+</div>
+                <div class="stat-label">Bookings</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fas fa-users"></i></div>
+                <div class="stat-number">{{ stats.total_passengers }}+</div>
+                <div class="stat-label">Happy Customers</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Routes -->
+<section class="featured-routes">
+    <div class="container">
+        <h2 class="section-title">Popular Routes</h2>
+        <p class="section-subtitle">Most traveled bus routes with the best fares</p>
+        
+        <div class="routes-grid">
+            {% for route in featured_routes %}
+                <div class="route-card">
+                    <div class="route-header">
+                        <h3>{{ route.source_city }} <i class="fas fa-arrow-right"></i> {{ route.destination_city }}</h3>
+                    </div>
+                    <div class="route-body">
+                        <div class="route-info">
+                            <span><i class="fas fa-road"></i> {{ route.distance_km }} km</span>
+                            <span><i class="fas fa-clock"></i> {{ route.duration_hours }} hrs</span>
+                        </div>
+                        <div class="route-fare">
+                            <span class="label">Starting from</span>
+                            <span class="price">{{ route.base_fare|currency }}</span>
+                        </div>
+                        <div class="route-schedules">
+                            <i class="fas fa-calendar-check"></i> {{ route.schedule_count }} schedules available
+                        </div>
+                    </div>
+                    <div class="route-footer">
+                        <a href="{{ url_for('route_details', route_id=route.route_id) }}" class="btn-view">
+                            View Details <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        
+        <div class="text-center">
+            <a href="{{ url_for('routes') }}" class="btn-primary-lg">
+                View All Routes <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="features-section">
+    <div class="container">
+        <h2 class="section-title">Why Choose Us?</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-shield-alt"></i></div>
+                <h3>Safe & Secure</h3>
+                <p>100% secure payment gateway with encrypted transactions</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-tags"></i></div>
+                <h3>Best Prices</h3>
+                <p>Get the best deals and offers on bus tickets</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-headset"></i></div>
+                <h3>24/7 Support</h3>
+                <p>Round-the-clock customer support for all your queries</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-mobile-alt"></i></div>
+                <h3>Easy Booking</h3>
+                <p>Simple and quick booking process in just 3 steps</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-undo"></i></div>
+                <h3>Easy Cancellation</h3>
+                <p>Hassle-free cancellation with instant refunds</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-star"></i></div>
+                <h3>Top Operators</h3>
+                <p>Partner with India's most trusted bus operators</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+function swapCities() {
+    const source = document.querySelector('select[name="source"]');
+    const destination = document.querySelector('select[name="destination"]');
+    const temp = source.value;
+    source.value = destination.value;
+    destination.value = temp;
+}
+
+// Set minimum date to today
+document.addEventListener('DOMContentLoaded', function() {
+    const dateInput = document.querySelector('input[type="date"]');
+    const today = new Date().toISOString().split('T')[0];
+    dateInput.setAttribute('min', today);
+    if (!dateInput.value) {
+        dateInput.value = today;
+    }
+});
+</script>
+{% endblock %}

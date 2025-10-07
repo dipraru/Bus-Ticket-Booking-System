@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}My Bookings - Bus Booking{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <h1><i class="fas fa-ticket-alt"></i> My Bookings</h1>
+        <p>View and manage your bus ticket bookings</p>
+    </div>
+</section>
+
+<section class="bookings-section">
+    <div class="container">
+        {% if bookings %}
+            <div class="bookings-list">
+                {% for booking in bookings %}
+                    <div class="booking-card status-{{ booking.booking_status|lower }}">
+                        <div class="booking-header">
+                            <div class="booking-id">
+                                <span class="label">Booking ID:</span>
+                                <span class="value">{{ booking.booking_id }}</span>
+                            </div>
+                            <div class="booking-status {{ booking.booking_status|lower }}">
+                                {{ booking.booking_status }}
+                            </div>
+                        </div>
+                        
+                        <div class="booking-body">
+                            <div class="route-info">
+                                <h3>{{ booking.source_city }} <i class="fas fa-arrow-right"></i> {{ booking.destination_city }}</h3>
+                                <p class="route-name">{{ booking.route_name }}</p>
+                            </div>
+                            
+                            <div class="booking-details-grid">
+                                <div class="detail-item">
+                                    <i class="fas fa-calendar"></i>
+                                    <div>
+                                        <span class="label">Date</span>
+                                        <span class="value">{{ booking.departure_date }}</span>
+                                    </div>
+                                </div>
+                                <div class="detail-item">
+                                    <i class="fas fa-clock"></i>
+                                    <div>
+                                        <span class="label">Time</span>
+                                        <span class="value">{{ booking.departure_time }}</span>
+                                    </div>
+                                </div>
+                                <div class="detail-item">
+                                    <i class="fas fa-bus"></i>
+                                    <div>
+                                        <span class="label">Bus</span>
+                                        <span class="value">{{ booking.bus_number }}</span>
+                                    </div>
+                                </div>
+                                <div class="detail-item">
+                                    <i class="fas fa-chair"></i>
+                                    <div>
+                                        <span class="label">Seats</span>
+                                        <span class="value">{{ booking.seat_numbers }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="booking-amount">
+                                <span class="label">Total Amount:</span>
+                                <span class="amount">{{ booking.total_amount|currency }}</span>
+                                <span class="payment-status {{ booking.payment_status|lower }}">
+                                    {{ booking.payment_status }}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <div class="booking-footer">
+                            <a href="{{ url_for('passenger.booking_details', booking_id=booking.booking_id) }}" 
+                               class="btn-details">
+                                View Details
+                            </a>
+                            {% if booking.booking_status == 'Confirmed' %}
+                                <form action="{{ url_for('booking.cancel', booking_id=booking.booking_id) }}" 
+                                      method="POST" style="display: inline;"
+                                      onsubmit="return confirm('Are you sure you want to cancel this booking? 80% of the amount will be refunded.')">
+                                    <button type="submit" class="btn-cancel">
+                                        <i class="fas fa-times"></i> Cancel Booking
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="no-bookings">
+                <i class="fas fa-ticket-alt"></i>
+                <h2>No Bookings Yet</h2>
+                <p>You haven't made any bookings yet. Start booking your bus tickets now!</p>
+                <a href="{{ url_for('index') }}" class="btn-primary">
+                    <i class="fas fa-search"></i> Search Buses
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
