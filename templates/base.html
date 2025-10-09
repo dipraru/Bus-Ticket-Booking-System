@@ -21,7 +21,21 @@
             <ul class="nav-menu">
                 <li><a href="{{ url_for('index') }}" {% if request.endpoint == 'index' %}class="active"{% endif %}>Home</a></li>
                 <li><a href="{{ url_for('routes') }}" {% if request.endpoint == 'routes' %}class="active"{% endif %}>Routes</a></li>
-                {% if session.passenger_id %}
+                {% if session.is_admin %}
+                    <li class="dropdown">
+                        <a href="#" class="dropdown-toggle">
+                            <i class="fas fa-shield-alt"></i> Admin Panel
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a href="{{ url_for('admin.dashboard') }}"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                            <li><a href="{{ url_for('admin.routes') }}"><i class="fas fa-route"></i> Manage Routes</a></li>
+                            <li><a href="{{ url_for('admin.buses') }}"><i class="fas fa-bus"></i> Manage Buses</a></li>
+                            <li><a href="{{ url_for('admin.schedules') }}"><i class="fas fa-calendar"></i> Manage Schedules</a></li>
+                            <li><a href="{{ url_for('admin.reports') }}"><i class="fas fa-chart-bar"></i> Reports</a></li>
+                            <li><a href="{{ url_for('admin.logout') }}"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+                        </ul>
+                    </li>
+                {% elif session.passenger_id %}
                     <li><a href="{{ url_for('passenger.bookings') }}">My Bookings</a></li>
                     <li class="dropdown">
                         <a href="#" class="dropdown-toggle">
@@ -37,7 +51,6 @@
                     <li><a href="{{ url_for('passenger.login') }}" class="btn-outline">Login</a></li>
                     <li><a href="{{ url_for('passenger.register') }}" class="btn-primary">Register</a></li>
                 {% endif %}
-                <li><a href="{{ url_for('admin.dashboard') }}" class="btn-admin"><i class="fas fa-shield-alt"></i> Admin</a></li>
             </ul>
             <div class="hamburger">
                 <span></span>

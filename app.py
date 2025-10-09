@@ -58,10 +58,10 @@ def timeformat(value):
 
 @app.template_filter('currency')
 def currency_filter(value):
-    """Format currency values"""
+    """Format currency values in Bangladeshi Taka"""
     if value is None:
-        return "₹0.00"
-    return f"₹{float(value):,.2f}"
+        return "৳0.00"
+    return f"৳{float(value):,.2f}"
 
 # Context processor for global template variables
 @app.context_processor

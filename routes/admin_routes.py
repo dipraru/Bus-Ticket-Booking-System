@@ -6,25 +6,56 @@ Handles route, bus, schedule management and reporting
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from database.connection import execute_query, execute_single, execute_update, call_procedure
 from datetime import datetime
+from functools import wraps
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
+
+# Admin credentials (in production, use database with hashed passwords)
+ADMIN_USERNAME = "admin"
+ADMIN_PASSWORD = "admin123"
 
 
 def admin_required(f):
     """Decorator to check if user is admin"""
+    @wraps(f)
     def decorated_function(*args, **kwargs):
-        # For simplicity, we're using a session flag
-        # In production, implement proper authentication
         if not session.get('is_admin'):
-            flash('Admin access required', 'error')
-            return redirect(url_for('index'))
+            flash('Admin access required. Please login.', 'error')
+            return redirect(url_for('admin.login'))
         return f(*args, **kwargs)
-    decorated_function.__name__ = f.__name__
     return decorated_function
+
+
+@admin_bp.route('/login', methods=['GET', 'POST'])
+def login():
+    """Admin login page"""
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        
+        if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
+            session['is_admin'] = True
+            session['admin_username'] = username
+            flash('Successfully logged in as admin!', 'success')
+            return redirect(url_for('admin.dashboard'))
+        else:
+            flash('Invalid username or password', 'error')
+    
+    return render_template('admin/login.html')
+
+
+@admin_bp.route('/logout')
+def logout():
+    """Admin logout"""
+    session.pop('is_admin', None)
+    session.pop('admin_username', None)
+    flash('Successfully logged out', 'success')
+    return redirect(url_for('index'))
 
 
 @admin_bp.route('/')
 @admin_bp.route('/dashboard')
+@admin_required
 def dashboard():
     """Admin dashboard with statistics"""
     # Get key statistics
@@ -68,6 +99,7 @@ def dashboard():
 
 
 @admin_bp.route('/routes')
+@admin_required
 def routes():
     """Manage routes"""
     routes = execute_query("SELECT * FROM routes ORDER BY route_name")
@@ -75,6 +107,7 @@ def routes():
 
 
 @admin_bp.route('/routes/add', methods=['GET', 'POST'])
+@admin_required
 def add_route():
     """Add new route"""
     if request.method == 'POST':
@@ -103,6 +136,7 @@ def add_route():
 
 
 @admin_bp.route('/routes/edit/<int:route_id>', methods=['GET', 'POST'])
+@admin_required
 def edit_route(route_id):
     """Edit existing route"""
     if request.method == 'POST':
@@ -133,6 +167,7 @@ def edit_route(route_id):
 
 
 @admin_bp.route('/routes/delete/<int:route_id>', methods=['POST'])
+@admin_required
 def delete_route(route_id):
     """Delete route"""
     result = execute_update("DELETE FROM routes WHERE route_id = %s", (route_id,))
@@ -144,6 +179,7 @@ def delete_route(route_id):
 
 
 @admin_bp.route('/buses')
+@admin_required
 def buses():
     """Manage buses"""
     buses = execute_query("SELECT * FROM buses ORDER BY bus_number")
@@ -151,6 +187,7 @@ def buses():
 
 
 @admin_bp.route('/buses/add', methods=['GET', 'POST'])
+@admin_required
 def add_bus():
     """Add new bus"""
     if request.method == 'POST':
@@ -179,6 +216,7 @@ def add_bus():
 
 
 @admin_bp.route('/buses/edit/<int:bus_id>', methods=['GET', 'POST'])
+@admin_required
 def edit_bus(bus_id):
     """Edit existing bus"""
     if request.method == 'POST':
@@ -209,6 +247,7 @@ def edit_bus(bus_id):
 
 
 @admin_bp.route('/schedules')
+@admin_required
 def schedules():
     """Manage schedules"""
     schedules = execute_query("""
@@ -228,6 +267,7 @@ def schedules():
 
 
 @admin_bp.route('/schedules/add', methods=['GET', 'POST'])
+@admin_required
 def add_schedule():
     """Add new schedule"""
     if request.method == 'POST':
@@ -262,6 +302,7 @@ def add_schedule():
 
 
 @admin_bp.route('/reports')
+@admin_required
 def reports():
     """View reports and analytics"""
     # Daily revenue report for today
@@ -296,29 +337,4 @@ def reports():
                          route_performance=route_performance,
                          top_passengers=top_passengers,
                          monthly_revenue=monthly_revenue)
-
-
-@admin_bp.route('/login', methods=['GET', 'POST'])
-def login():
-    """Admin login (simplified)"""
-    if request.method == 'POST':
-        username = request.form.get('username')
-        password = request.form.get('password')
-        
-        # Simple admin credentials (use proper authentication in production)
-        if username == 'admin' and password == 'admin123':
-            session['is_admin'] = True
-            flash('Admin login successful', 'success')
-            return redirect(url_for('admin.dashboard'))
-        else:
-            flash('Invalid credentials', 'error')
-    
-    return render_template('admin/login.html')
-
-
-@admin_bp.route('/logout')
-def logout():
-    """Admin logout"""
-    session.pop('is_admin', None)
-    flash('Logged out successfully', 'success')
     return redirect(url_for('index'))
