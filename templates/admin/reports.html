@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Reports & Analytics - Admin Panel{% endblock %}
+
+{% block content %}
+<section class="admin-section">
+    <div class="container">
+        <div class="admin-header">
+            <h1><i class="fas fa-chart-bar"></i> Reports & Analytics</h1>
+        </div>
+
+        <!-- Today's Report -->
+        <div class="report-section">
+            <h2><i class="fas fa-calendar-day"></i> Today's Revenue Report</h2>
+            {% if today_report %}
+                <div class="table-container">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Total Bookings</th>
+                                <th>Confirmed</th>
+                                <th>Cancelled</th>
+                                <th>Total Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for report in today_report %}
+                                <tr>
+                                    <td>{{ report.booking_date.strftime('%d %b %Y') if report.booking_date is not string else report.booking_date }}</td>
+                                    <td>{{ report.total_bookings }}</td>
+                                    <td>{{ report.confirmed_bookings }}</td>
+                                    <td>{{ report.cancelled_bookings }}</td>
+                                    <td><strong>{{ report.total_revenue|currency }}</strong></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="no-data-text">No bookings today.</p>
+            {% endif %}
+        </div>
+
+        <!-- Route Performance -->
+        <div class="report-section">
+            <h2><i class="fas fa-route"></i> Route Performance</h2>
+            {% if route_performance %}
+                <div class="table-container">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Route Name</th>
+                                <th>Total Bookings</th>
+                                <th>Total Passengers</th>
+                                <th>Total Revenue</th>
+                                <th>Avg Booking Value</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for route in route_performance %}
+                                <tr>
+                                    <td><strong>{{ route.route_name }}</strong></td>
+                                    <td>{{ route.total_bookings }}</td>
+                                    <td>{{ route.total_passengers }}</td>
+                                    <td>{{ route.total_revenue|currency }}</td>
+                                    <td>{{ route.avg_booking_value|currency }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="no-data-text">No route performance data available.</p>
+            {% endif %}
+        </div>
+
+        <!-- Top Passengers -->
+        <div class="report-section">
+            <h2><i class="fas fa-users"></i> Top Passengers</h2>
+            {% if top_passengers %}
+                <div class="table-container">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Passenger Name</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                                <th>Total Bookings</th>
+                                <th>Total Spent</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for passenger in top_passengers %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td><strong>{{ passenger.first_name }} {{ passenger.last_name }}</strong></td>
+                                    <td>{{ passenger.email }}</td>
+                                    <td>{{ passenger.phone }}</td>
+                                    <td>{{ passenger.total_bookings }}</td>
+                                    <td>{{ passenger.total_spent|currency }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="no-data-text">No passenger data available.</p>
+            {% endif %}
+        </div>
+
+        <!-- Monthly Revenue Trend -->
+        <div class="report-section">
+            <h2><i class="fas fa-chart-line"></i> Monthly Revenue Trend (Last 6 Months)</h2>
+            {% if monthly_revenue %}
+                <div class="table-container">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Month</th>
+                                <th>Total Bookings</th>
+                                <th>Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for month in monthly_revenue %}
+                                <tr>
+                                    <td><strong>{{ month.month }}</strong></td>
+                                    <td>{{ month.bookings }}</td>
+                                    <td>{{ month.revenue|currency }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="no-data-text">No monthly revenue data available.</p>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<style>
+.report-section {
+    margin-bottom: 3rem;
+}
+
+.report-section h2 {
+    font-size: 1.5rem;
+    color: var(--text-dark);
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--primary-color);
+}
+
+.no-data-text {
+    padding: 2rem;
+    text-align: center;
+    background: white;
+    border-radius: 8px;
+    color: var(--text-light);
+}
+</style>
+{% endblock %}

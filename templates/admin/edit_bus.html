@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Bus - Admin Panel{% endblock %}
+
+{% block content %}
+<section class="admin-section">
+    <div class="container">
+        <div class="admin-header">
+            <h1><i class="fas fa-edit"></i> Edit Bus</h1>
+            <a href="{{ url_for('admin.buses') }}" class="btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Buses
+            </a>
+        </div>
+
+        <div class="form-container">
+            <form method="POST" class="admin-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="bus_number">Bus Number *</label>
+                        <input type="text" id="bus_number" name="bus_number" class="form-control" 
+                               value="{{ bus.bus_number }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="bus_type">Bus Type *</label>
+                        <select id="bus_type" name="bus_type" class="form-control" required>
+                            <option value="AC" {% if bus.bus_type == 'AC' %}selected{% endif %}>AC</option>
+                            <option value="Non-AC" {% if bus.bus_type == 'Non-AC' %}selected{% endif %}>Non-AC</option>
+                            <option value="Sleeper" {% if bus.bus_type == 'Sleeper' %}selected{% endif %}>Sleeper</option>
+                            <option value="Semi-Sleeper" {% if bus.bus_type == 'Semi-Sleeper' %}selected{% endif %}>Semi-Sleeper</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="operator_name">Operator Name *</label>
+                        <input type="text" id="operator_name" name="operator_name" class="form-control" 
+                               value="{{ bus.operator_name }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="total_seats">Total Seats *</label>
+                        <input type="number" id="total_seats" name="total_seats" class="form-control" 
+                               value="{{ bus.total_seats }}" min="10" max="60" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="registration_number">Registration Number</label>
+                        <input type="text" id="registration_number" name="registration_number" class="form-control" 
+                               value="{{ bus.registration_number or '' }}">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="amenities">Amenities</label>
+                        <textarea id="amenities" name="amenities" class="form-control" rows="4">{{ bus.amenities or '' }}</textarea>
+                        <small class="form-text">Enter amenities separated by commas (e.g., WiFi, Charging Point, Water Bottle)</small>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-save"></i> Update Bus
+                    </button>
+                    <a href="{{ url_for('admin.buses') }}" class="btn-secondary">
+                        <i class="fas fa-times"></i> Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

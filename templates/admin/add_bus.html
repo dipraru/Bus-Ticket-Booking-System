@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Add Bus - Admin Panel{% endblock %}
+
+{% block content %}
+<section class="admin-section">
+    <div class="container">
+        <div class="admin-header">
+            <h1><i class="fas fa-plus-circle"></i> Add New Bus</h1>
+            <a href="{{ url_for('admin.buses') }}" class="btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Buses
+            </a>
+        </div>
+
+        <div class="form-container">
+            <form method="POST" class="admin-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="bus_number">Bus Number *</label>
+                        <input type="text" id="bus_number" name="bus_number" class="form-control" 
+                               placeholder="e.g., DHA-1234" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="bus_type">Bus Type *</label>
+                        <select id="bus_type" name="bus_type" class="form-control" required>
+                            <option value="">Select Type</option>
+                            <option value="AC">AC</option>
+                            <option value="Non-AC">Non-AC</option>
+                            <option value="Sleeper">Sleeper</option>
+                            <option value="Semi-Sleeper">Semi-Sleeper</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="operator_name">Operator Name *</label>
+                        <input type="text" id="operator_name" name="operator_name" class="form-control" 
+                               placeholder="e.g., Green Line Paribahan" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="total_seats">Total Seats *</label>
+                        <input type="number" id="total_seats" name="total_seats" class="form-control" 
+                               placeholder="e.g., 40" min="10" max="60" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="registration_number">Registration Number</label>
+                        <input type="text" id="registration_number" name="registration_number" class="form-control" 
+                               placeholder="e.g., DHAKA-METRO-11-1234">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="amenities">Amenities</label>
+                        <textarea id="amenities" name="amenities" class="form-control" rows="3" 
+                                  placeholder="e.g., AC, WiFi, Reclining Seats, USB Charging"></textarea>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-save"></i> Add Bus
+                    </button>
+                    <a href="{{ url_for('admin.buses') }}" class="btn-secondary">
+                        <i class="fas fa-times"></i> Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<style>
+textarea.form-control {
+    resize: vertical;
+    font-family: inherit;
+}
+</style>
+{% endblock %}

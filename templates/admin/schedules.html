@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Schedules - Admin Panel{% endblock %}
+
+{% block content %}
+<section class="admin-section">
+    <div class="container">
+        <div class="admin-header">
+            <h1><i class="fas fa-calendar-alt"></i> Manage Schedules</h1>
+            <a href="{{ url_for('admin.add_schedule') }}" class="btn-primary">
+                <i class="fas fa-plus"></i> Add New Schedule
+            </a>
+        </div>
+
+        {% if schedules %}
+            <div class="table-container">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Route</th>
+                            <th>Bus</th>
+                            <th>Date</th>
+                            <th>Departure</th>
+                            <th>Arrival</th>
+                            <th>Fare</th>
+                            <th>Available Seats</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for schedule in schedules %}
+                            <tr>
+                                <td>{{ schedule.schedule_id }}</td>
+                                <td>
+                                    <strong>{{ schedule.route_name }}</strong><br>
+                                    <small>{{ schedule.source_city }} → {{ schedule.destination_city }}</small>
+                                </td>
+                                <td>
+                                    {{ schedule.bus_number }}<br>
+                                    <small>{{ schedule.bus_type }}</small>
+                                </td>
+                                <td>{{ schedule.departure_date.strftime('%d %b %Y') if schedule.departure_date is not string else schedule.departure_date }}</td>
+                                <td>{{ schedule.departure_time|timeformat }}</td>
+                                <td>{{ schedule.arrival_time|timeformat }}</td>
+                                <td>{{ schedule.fare_amount|currency }}</td>
+                                <td>{{ schedule.available_seats }}</td>
+                                <td>
+                                    <span class="status-badge status-{{ schedule.status }}">
+                                        {{ schedule.status }}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="no-data">
+                <i class="fas fa-calendar-times"></i>
+                <h3>No Schedules Found</h3>
+                <p>Add your first schedule to get started.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<style>
+.status-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.status-Active {
+    background: #4CAF50;
+    color: white;
+}
+
+.status-Inactive {
+    background: #9E9E9E;
+    color: white;
+}
+
+.status-Completed {
+    background: #2196F3;
+    color: white;
+}
+</style>
+{% endblock %}

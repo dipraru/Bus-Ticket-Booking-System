@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Add Schedule - Admin Panel{% endblock %}
+
+{% block content %}
+<section class="admin-section">
+    <div class="container">
+        <div class="admin-header">
+            <h1><i class="fas fa-plus-circle"></i> Add New Schedule</h1>
+            <a href="{{ url_for('admin.schedules') }}" class="btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Schedules
+            </a>
+        </div>
+
+        <div class="form-container">
+            <form method="POST" class="admin-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="route_id">Route *</label>
+                        <select id="route_id" name="route_id" class="form-control" required>
+                            <option value="">Select Route</option>
+                            {% for route in routes %}
+                                <option value="{{ route.route_id }}">
+                                    {{ route.route_name }} ({{ route.source_city }} → {{ route.destination_city }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="bus_id">Bus *</label>
+                        <select id="bus_id" name="bus_id" class="form-control" required>
+                            <option value="">Select Bus</option>
+                            {% for bus in buses %}
+                                <option value="{{ bus.bus_id }}">
+                                    {{ bus.bus_number }} - {{ bus.bus_type }} ({{ bus.total_seats }} seats)
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="departure_date">Departure Date *</label>
+                        <input type="date" id="departure_date" name="departure_date" class="form-control" 
+                               min="{{ datetime.now().strftime('%Y-%m-%d') }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="departure_time">Departure Time *</label>
+                        <input type="time" id="departure_time" name="departure_time" class="form-control" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="arrival_time">Arrival Time *</label>
+                        <input type="time" id="arrival_time" name="arrival_time" class="form-control" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="fare_amount">Fare Amount (৳) *</label>
+                        <input type="number" id="fare_amount" name="fare_amount" class="form-control" 
+                               placeholder="e.g., 650" min="1" step="0.01" required>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-save"></i> Add Schedule
+                    </button>
+                    <a href="{{ url_for('admin.schedules') }}" class="btn-secondary">
+                        <i class="fas fa-times"></i> Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}
