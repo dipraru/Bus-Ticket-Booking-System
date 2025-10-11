@@ -102,7 +102,7 @@ def dashboard():
 @admin_required
 def routes():
     """Manage routes"""
-    routes = execute_query("SELECT * FROM routes ORDER BY route_name")
+    routes = execute_query("SELECT * FROM routes ORDER BY route_id")
     return render_template('admin/routes.html', routes=routes)
 
 
@@ -128,7 +128,7 @@ def add_route():
         
         if result:
             flash('Route added successfully', 'success')
-            return redirect(url_for('admin.routes'))
+            return redirect(url_for('admin.dashboard'))
         else:
             flash('Failed to add route', 'error')
     
@@ -170,6 +170,16 @@ def edit_route(route_id):
 @admin_required
 def delete_route(route_id):
     """Delete route"""
+    # Check if route has any schedules
+    schedule_count = execute_single(
+        "SELECT COUNT(*) as count FROM schedules WHERE route_id = %s", 
+        (route_id,)
+    )
+    
+    if schedule_count['count'] > 0:
+        flash(f'Cannot delete route. It has {schedule_count["count"]} schedule(s) associated with it. Please delete the schedules first.', 'error')
+        return redirect(url_for('admin.routes'))
+    
     result = execute_update("DELETE FROM routes WHERE route_id = %s", (route_id,))
     if result:
         flash('Route deleted successfully', 'success')
@@ -182,7 +192,7 @@ def delete_route(route_id):
 @admin_required
 def buses():
     """Manage buses"""
-    buses = execute_query("SELECT * FROM buses ORDER BY bus_number")
+    buses = execute_query("SELECT * FROM buses ORDER BY bus_id")
     return render_template('admin/buses.html', buses=buses)
 
 
@@ -208,7 +218,7 @@ def add_bus():
         
         if result:
             flash('Bus added successfully', 'success')
-            return redirect(url_for('admin.buses'))
+            return redirect(url_for('admin.dashboard'))
         else:
             flash('Failed to add bus', 'error')
     
@@ -246,6 +256,28 @@ def edit_bus(bus_id):
     return render_template('admin/edit_bus.html', bus=bus)
 
 
+@admin_bp.route('/buses/delete/<int:bus_id>', methods=['POST'])
+@admin_required
+def delete_bus(bus_id):
+    """Delete bus"""
+    # Check if bus has any schedules
+    schedule_count = execute_single(
+        "SELECT COUNT(*) as count FROM schedules WHERE bus_id = %s", 
+        (bus_id,)
+    )
+    
+    if schedule_count['count'] > 0:
+        flash(f'Cannot delete bus. It has {schedule_count["count"]} schedule(s) associated with it. Please delete the schedules first.', 'error')
+        return redirect(url_for('admin.buses'))
+    
+    result = execute_update("DELETE FROM buses WHERE bus_id = %s", (bus_id,))
+    if result:
+        flash('Bus deleted successfully', 'success')
+    else:
+        flash('Failed to delete bus', 'error')
+    return redirect(url_for('admin.buses'))
+
+
 @admin_bp.route('/schedules')
 @admin_required
 def schedules():
@@ -261,7 +293,7 @@ def schedules():
         FROM schedules s
         INNER JOIN routes r ON s.route_id = r.route_id
         INNER JOIN buses b ON s.bus_id = b.bus_id
-        ORDER BY s.departure_date DESC, s.departure_time
+        ORDER BY s.schedule_id DESC
     """)
     return render_template('admin/schedules.html', schedules=schedules)
 
@@ -292,13 +324,60 @@ def add_schedule():
         
         if result:
             flash('Schedule added successfully', 'success')
-            return redirect(url_for('admin.schedules'))
+            return redirect(url_for('admin.dashboard'))
         else:
             flash('Failed to add schedule', 'error')
     
     routes = execute_query("SELECT * FROM routes ORDER BY route_name")
     buses = execute_query("SELECT * FROM buses ORDER BY bus_number")
     return render_template('admin/add_schedule.html', routes=routes, buses=buses)
+
+
+@admin_bp.route('/schedules/edit/<int:schedule_id>', methods=['GET', 'POST'])
+@admin_required
+def edit_schedule(schedule_id):
+    """Edit existing schedule"""
+    if request.method == 'POST':
+        route_id = request.form.get('route_id')
+        bus_id = request.form.get('bus_id')
+        departure_time = request.form.get('departure_time')
+        arrival_time = request.form.get('arrival_time')
+        departure_date = request.form.get('departure_date')
+        fare_amount = request.form.get('fare_amount')
+        available_seats = request.form.get('available_seats')
+        status = request.form.get('status')
+        
+        query = """
+            UPDATE schedules 
+            SET route_id = %s, bus_id = %s, departure_time = %s, arrival_time = %s,
+                departure_date = %s, available_seats = %s, fare_amount = %s, status = %s
+            WHERE schedule_id = %s
+        """
+        result = execute_update(query, (route_id, bus_id, departure_time, arrival_time,
+                                       departure_date, available_seats, fare_amount, status, schedule_id))
+        
+        if result:
+            flash('Schedule updated successfully', 'success')
+            return redirect(url_for('admin.schedules'))
+        else:
+            flash('Failed to update schedule', 'error')
+    
+    schedule = execute_single("SELECT * FROM schedules WHERE schedule_id = %s", (schedule_id,))
+    routes = execute_query("SELECT * FROM routes ORDER BY route_name")
+    buses = execute_query("SELECT * FROM buses ORDER BY bus_number")
+    return render_template('admin/edit_schedule.html', schedule=schedule, routes=routes, buses=buses)
+
+
+@admin_bp.route('/schedules/delete/<int:schedule_id>', methods=['POST'])
+@admin_required
+def delete_schedule(schedule_id):
+    """Delete schedule"""
+    result = execute_update("DELETE FROM schedules WHERE schedule_id = %s", (schedule_id,))
+    if result:
+        flash('Schedule deleted successfully', 'success')
+    else:
+        flash('Failed to delete schedule', 'error')
+    return redirect(url_for('admin.schedules'))
 
 
 @admin_bp.route('/reports')
@@ -313,7 +392,23 @@ def reports():
     
     # Route performance
     route_performance = execute_query("""
-        SELECT * FROM route_performance
+        SELECT 
+            r.route_id,
+            r.route_name,
+            r.source_city,
+            r.destination_city,
+            COUNT(DISTINCT b.booking_id) as total_bookings,
+            SUM(b.num_seats) as total_passengers,
+            SUM(CASE WHEN b.booking_status = 'Confirmed' THEN b.total_amount ELSE 0 END) as total_revenue,
+            CASE 
+                WHEN COUNT(DISTINCT b.booking_id) > 0 
+                THEN ROUND(SUM(CASE WHEN b.booking_status = 'Confirmed' THEN b.total_amount ELSE 0 END) / COUNT(DISTINCT b.booking_id), 2)
+                ELSE 0 
+            END as avg_booking_value
+        FROM routes r
+        LEFT JOIN schedules s ON r.route_id = s.route_id
+        LEFT JOIN bookings b ON s.schedule_id = b.schedule_id
+        GROUP BY r.route_id, r.route_name, r.source_city, r.destination_city
         ORDER BY total_revenue DESC
     """)
     
@@ -337,4 +432,3 @@ def reports():
                          route_performance=route_performance,
                          top_passengers=top_passengers,
                          monthly_revenue=monthly_revenue)
-    return redirect(url_for('index'))

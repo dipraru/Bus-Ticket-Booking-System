@@ -39,6 +39,11 @@
                                     <a href="{{ url_for('admin.edit_bus', bus_id=bus.bus_id) }}" class="btn-edit">
                                         <i class="fas fa-edit"></i> Edit
                                     </a>
+                                    <form method="POST" action="{{ url_for('admin.delete_bus', bus_id=bus.bus_id) }}" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this bus?');">
+                                        <button type="submit" class="btn-delete">
+                                            <i class="fas fa-trash"></i> Delete
+                                        </button>
+                                    </form>
                                 </td>
                             </tr>
                         {% endfor %}
