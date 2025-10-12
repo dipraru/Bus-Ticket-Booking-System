@@ -142,6 +142,53 @@
 </section>
 
 <style>
+.admin-section {
+    padding: 2rem 0;
+    min-height: calc(100vh - 200px);
+}
+
+.admin-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.admin-header h1 {
+    font-size: 2rem;
+    color: var(--text-dark);
+}
+
+.table-container {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    overflow-x: auto;
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.admin-table thead {
+    background: var(--primary-color);
+    color: white;
+}
+
+.admin-table th,
+.admin-table td {
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.admin-table tbody tr:hover {
+    background: var(--light-gray);
+}
+
 .report-section {
     margin-bottom: 3rem;
 }
@@ -160,6 +207,7 @@
     background: white;
     border-radius: 8px;
     color: var(--text-light);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
 }
 </style>
 {% endblock %}

@@ -293,7 +293,7 @@ def schedules():
         FROM schedules s
         INNER JOIN routes r ON s.route_id = r.route_id
         INNER JOIN buses b ON s.bus_id = b.bus_id
-        ORDER BY s.schedule_id DESC
+        ORDER BY s.schedule_id ASC
     """)
     return render_template('admin/schedules.html', schedules=schedules)
 
