@@ -39,7 +39,7 @@
                                     <a href="{{ url_for('admin.edit_bus', bus_id=bus.bus_id) }}" class="btn-edit">
                                         <i class="fas fa-edit"></i> Edit
                                     </a>
-                                    <form method="POST" action="{{ url_for('admin.delete_bus', bus_id=bus.bus_id) }}" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this bus?');">
+                                    <form method="POST" action="{{ url_for('admin.delete_bus', bus_id=bus.bus_id) }}" style="display:inline-block; margin:0;" onsubmit="return confirm('Are you sure you want to delete this bus?');">
                                         <button type="submit" class="btn-delete">
                                             <i class="fas fa-trash"></i> Delete
                                         </button>
@@ -104,6 +104,10 @@
     border-bottom: 1px solid var(--border-color);
 }
 
+.admin-table td.actions {
+    min-width: 200px;
+}
+
 .admin-table tbody tr:hover {
     background: var(--light-gray);
 }
@@ -111,6 +115,15 @@
 .actions {
     display: flex;
     gap: 0.5rem;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    align-items: center;
+}
+
+.actions form {
+    display: inline-block;
+    margin: 0;
+    padding: 0;
 }
 
 .btn-edit {
@@ -121,6 +134,8 @@
     text-decoration: none;
     font-size: 0.9rem;
     transition: all 0.3s ease;
+    white-space: nowrap;
+    display: inline-block;
 }
 
 .btn-edit:hover {
@@ -129,7 +144,7 @@
 }
 
 .btn-delete {
-    background: var(--error-color);
+    background: var(--danger-color);
     color: white;
     padding: 0.5rem 1rem;
     border: none;
@@ -137,6 +152,9 @@
     cursor: pointer;
     font-size: 0.9rem;
     transition: all 0.3s ease;
+    font-family: inherit;
+    white-space: nowrap;
+    display: inline-block;
 }
 
 .btn-delete:hover {
