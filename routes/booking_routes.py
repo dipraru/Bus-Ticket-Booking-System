@@ -6,9 +6,26 @@ Handles bus search, seat selection, booking creation, and cancellation
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from database.connection import execute_query, execute_single, execute_update, call_procedure
 from datetime import datetime, timedelta
+from functools import wraps
 import random
 
 booking_bp = Blueprint('booking', __name__, url_prefix='/booking')
+
+
+def passenger_required_for_booking(f):
+    """Decorator to ensure only passengers can book tickets"""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        # Prevent admin from booking
+        if session.get('is_admin'):
+            flash('Admins cannot book tickets. This feature is for passengers only.', 'error')
+            return redirect(url_for('admin.dashboard'))
+        # Require passenger login
+        if not session.get('passenger_id'):
+            flash('Please login as a passenger to book tickets', 'error')
+            return redirect(url_for('passenger.login'))
+        return f(*args, **kwargs)
+    return decorated_function
 
 
 @booking_bp.route('/search', methods=['GET', 'POST'])
@@ -63,12 +80,9 @@ def search():
 
 
 @booking_bp.route('/select-seats/<int:schedule_id>')
+@passenger_required_for_booking
 def select_seats(schedule_id):
     """Select seats for booking"""
-    if 'passenger_id' not in session:
-        flash('Please login to book tickets', 'error')
-        return redirect(url_for('passenger.login'))
-    
     # Get schedule details
     schedule = execute_single("""
         SELECT 
@@ -121,12 +135,9 @@ def select_seats(schedule_id):
 
 
 @booking_bp.route('/confirm', methods=['POST'])
+@passenger_required_for_booking
 def confirm_booking():
-    """Confirm and create booking"""
-    if 'passenger_id' not in session:
-        flash('Please login first', 'error')
-        return redirect(url_for('passenger.login'))
-    
+    """Confirm booking and create booking record"""
     passenger_id = session['passenger_id']
     schedule_id = request.form.get('schedule_id')
     selected_seats = request.form.getlist('seats')
@@ -180,12 +191,9 @@ def confirm_booking():
 
 
 @booking_bp.route('/payment/<booking_id>', methods=['GET', 'POST'])
+@passenger_required_for_booking
 def payment(booking_id):
     """Process payment for booking"""
-    if 'passenger_id' not in session:
-        flash('Please login first', 'error')
-        return redirect(url_for('passenger.login'))
-    
     passenger_id = session['passenger_id']
     
     # Get booking details
@@ -238,12 +246,9 @@ def payment(booking_id):
 
 
 @booking_bp.route('/success/<booking_id>')
-def success(booking_id):
+@passenger_required_for_booking
+def booking_success(booking_id):
     """Booking success page"""
-    if 'passenger_id' not in session:
-        flash('Please login first', 'error')
-        return redirect(url_for('passenger.login'))
-    
     passenger_id = session['passenger_id']
     
     # Get booking details
@@ -262,12 +267,9 @@ def success(booking_id):
 
 
 @booking_bp.route('/cancel/<booking_id>', methods=['POST'])
+@passenger_required_for_booking
 def cancel(booking_id):
     """Cancel a booking"""
-    if 'passenger_id' not in session:
-        flash('Please login first', 'error')
-        return redirect(url_for('passenger.login'))
-    
     passenger_id = session['passenger_id']
     
     # Verify booking belongs to passenger

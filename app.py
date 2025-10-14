@@ -3,7 +3,7 @@ Bus Ticket Booking System - Main Application
 Flask web application demonstrating advanced database concepts
 """
 
-from flask import Flask, render_template, request, session
+from flask import Flask, render_template, request, session, redirect, url_for, flash
 from datetime import datetime, timedelta
 import os
 from dotenv import load_dotenv
@@ -78,6 +78,11 @@ def inject_globals():
 @app.route('/')
 def index():
     """Home page with search form"""
+    # Redirect admin to admin panel
+    if session.get('is_admin'):
+        flash('You are logged in as admin. Access admin features from the admin panel.', 'info')
+        return redirect(url_for('admin.dashboard'))
+    
     # Get unique cities for dropdown
     cities = execute_query("""
         SELECT DISTINCT source_city as city FROM routes
@@ -129,6 +134,11 @@ def contact():
 @app.route('/search-results')
 def search_results():
     """Search results page (redirect from home search)"""
+    # Redirect admin to admin panel
+    if session.get('is_admin'):
+        flash('Admins cannot search for tickets. Use the admin panel for management.', 'info')
+        return redirect(url_for('admin.dashboard'))
+    
     source = request.args.get('source')
     destination = request.args.get('destination')
     date = request.args.get('date')
@@ -176,6 +186,11 @@ def search_results():
 @app.route('/routes')
 def routes():
     """View all routes"""
+    # Redirect admin to admin panel
+    if session.get('is_admin'):
+        flash('Access route management from the admin panel.', 'info')
+        return redirect(url_for('admin.routes'))
+    
     all_routes = execute_query("""
         SELECT 
             r.*,
@@ -195,6 +210,11 @@ def routes():
 @app.route('/route/<int:route_id>')
 def route_details(route_id):
     """View route details with schedules"""
+    # Redirect admin to admin panel
+    if session.get('is_admin'):
+        flash('Access route details from the admin panel.', 'info')
+        return redirect(url_for('admin.routes'))
+    
     route = execute_single("""
         SELECT * FROM routes WHERE route_id = %s
     """, (route_id,))

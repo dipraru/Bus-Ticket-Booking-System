@@ -5,14 +5,39 @@ Handles passenger registration, login, profile, and booking history
 
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from database.connection import execute_query, execute_single, execute_update
+from functools import wraps
 import re
 
 passenger_bp = Blueprint('passenger', __name__, url_prefix='/passenger')
 
 
+def passenger_required(f):
+    """Decorator to check if user is logged in as passenger"""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not session.get('passenger_id'):
+            flash('Please login to continue', 'error')
+            return redirect(url_for('passenger.login'))
+        # Prevent admin from accessing passenger routes
+        if session.get('is_admin'):
+            flash('Admins cannot access passenger features', 'error')
+            return redirect(url_for('admin.dashboard'))
+        return f(*args, **kwargs)
+    return decorated_function
+
+
 @passenger_bp.route('/register', methods=['GET', 'POST'])
 def register():
     """Passenger registration"""
+    # Redirect if already logged in as passenger
+    if session.get('passenger_id'):
+        return redirect(url_for('index'))
+    
+    # Prevent admin from registering as passenger
+    if session.get('is_admin'):
+        flash('Admins cannot register as passengers. Please logout from admin panel first.', 'error')
+        return redirect(url_for('admin.dashboard'))
+    
     if request.method == 'POST':
         first_name = request.form.get('first_name')
         last_name = request.form.get('last_name')
@@ -56,6 +81,8 @@ def register():
                 "SELECT * FROM passengers WHERE email = %s",
                 (email,)
             )
+            # Clear any existing sessions and set passenger session
+            session.clear()
             session['passenger_id'] = passenger['passenger_id']
             session['passenger_name'] = f"{passenger['first_name']} {passenger['last_name']}"
             flash('Registration successful!', 'success')
@@ -69,6 +96,15 @@ def register():
 @passenger_bp.route('/login', methods=['GET', 'POST'])
 def login():
     """Passenger login"""
+    # Redirect if already logged in as passenger
+    if session.get('passenger_id'):
+        return redirect(url_for('index'))
+    
+    # Prevent admin from logging in as passenger
+    if session.get('is_admin'):
+        flash('You are logged in as admin. Please logout from admin panel first.', 'error')
+        return redirect(url_for('admin.dashboard'))
+    
     if request.method == 'POST':
         email = request.form.get('email')
         phone = request.form.get('phone')
@@ -84,6 +120,8 @@ def login():
         )
         
         if passenger:
+            # Clear any existing sessions and set passenger session
+            session.clear()
             session['passenger_id'] = passenger['passenger_id']
             session['passenger_name'] = f"{passenger['first_name']} {passenger['last_name']}"
             flash(f"Welcome back, {passenger['first_name']}!", 'success')
@@ -97,19 +135,15 @@ def login():
 @passenger_bp.route('/logout')
 def logout():
     """Passenger logout"""
-    session.pop('passenger_id', None)
-    session.pop('passenger_name', None)
+    session.clear()
     flash('Logged out successfully', 'success')
     return redirect(url_for('index'))
 
 
 @passenger_bp.route('/profile')
+@passenger_required
 def profile():
     """View passenger profile"""
-    if 'passenger_id' not in session:
-        flash('Please login first', 'error')
-        return redirect(url_for('passenger.login'))
-    
     passenger_id = session['passenger_id']
     
     # Get passenger details

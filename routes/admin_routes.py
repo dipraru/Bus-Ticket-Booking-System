@@ -22,6 +22,9 @@ def admin_required(f):
         if not session.get('is_admin'):
             flash('Admin access required. Please login.', 'error')
             return redirect(url_for('admin.login'))
+        # Clear any passenger session if admin is logged in
+        if session.get('passenger_id'):
+            session.pop('passenger_id', None)
         return f(*args, **kwargs)
     return decorated_function
 
@@ -29,11 +32,17 @@ def admin_required(f):
 @admin_bp.route('/login', methods=['GET', 'POST'])
 def login():
     """Admin login page"""
+    # Redirect if already logged in as admin
+    if session.get('is_admin'):
+        return redirect(url_for('admin.dashboard'))
+    
     if request.method == 'POST':
         username = request.form.get('username')
         password = request.form.get('password')
         
         if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
+            # Clear any passenger session
+            session.clear()
             session['is_admin'] = True
             session['admin_username'] = username
             flash('Successfully logged in as admin!', 'success')
@@ -47,10 +56,9 @@ def login():
 @admin_bp.route('/logout')
 def logout():
     """Admin logout"""
-    session.pop('is_admin', None)
-    session.pop('admin_username', None)
+    session.clear()
     flash('Successfully logged out', 'success')
-    return redirect(url_for('index'))
+    return redirect(url_for('admin.login'))
 
 
 @admin_bp.route('/')
