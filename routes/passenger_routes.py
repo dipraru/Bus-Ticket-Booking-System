@@ -6,6 +6,7 @@ Handles passenger registration, login, profile, and booking history
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from database.connection import execute_query, execute_single, execute_update
 from functools import wraps
+from werkzeug.security import generate_password_hash, check_password_hash
 import re
 
 passenger_bp = Blueprint('passenger', __name__, url_prefix='/passenger')
@@ -43,19 +44,35 @@ def register():
         last_name = request.form.get('last_name')
         email = request.form.get('email')
         phone = request.form.get('phone')
+        password = request.form.get('password')
+        confirm_password = request.form.get('confirm_password')
         age = request.form.get('age')
         gender = request.form.get('gender')
         address = request.form.get('address')
         city = request.form.get('city')
         
         # Validation
-        if not all([first_name, last_name, email, phone, age]):
+        if not all([first_name, last_name, email, phone, password, age]):
             flash('All required fields must be filled', 'error')
+            return render_template('passenger/register.html')
+        
+        # Password validation
+        if password != confirm_password:
+            flash('Passwords do not match', 'error')
+            return render_template('passenger/register.html')
+        
+        if len(password) < 6:
+            flash('Password must be at least 6 characters long', 'error')
             return render_template('passenger/register.html')
         
         # Email validation
         if not re.match(r"[^@]+@[^@]+\.[^@]+", email):
             flash('Invalid email address', 'error')
+            return render_template('passenger/register.html')
+        
+        # Phone validation (10 digits)
+        if not re.match(r"^\d{10}$", phone):
+            flash('Phone number must be exactly 10 digits', 'error')
             return render_template('passenger/register.html')
         
         # Check if email already exists
@@ -67,13 +84,19 @@ def register():
             flash('Email already registered', 'error')
             return render_template('passenger/register.html')
         
+        # Hash password
+        password_hash = generate_password_hash(password)
+        
+        # Add +880 prefix to phone before storing
+        full_phone = f"+880{phone}"
+        
         # Insert passenger
         query = """
             INSERT INTO passengers 
-            (first_name, last_name, email, phone, age, gender, address, city)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            (first_name, last_name, email, phone, password_hash, age, gender, address, city)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
         """
-        result = execute_update(query, (first_name, last_name, email, phone, age, gender, address, city))
+        result = execute_update(query, (first_name, last_name, email, full_phone, password_hash, age, gender, address, city))
         
         if result:
             # Get the new passenger
@@ -107,19 +130,19 @@ def login():
     
     if request.method == 'POST':
         email = request.form.get('email')
-        phone = request.form.get('phone')
+        password = request.form.get('password')
         
-        if not email or not phone:
-            flash('Email and phone are required', 'error')
+        if not email or not password:
+            flash('Email and password are required', 'error')
             return render_template('passenger/login.html')
         
         # Verify passenger
         passenger = execute_single(
-            "SELECT * FROM passengers WHERE email = %s AND phone = %s",
-            (email, phone)
+            "SELECT * FROM passengers WHERE email = %s",
+            (email,)
         )
         
-        if passenger:
+        if passenger and check_password_hash(passenger['password_hash'], password):
             # Clear any existing sessions and set passenger session
             session.clear()
             session['passenger_id'] = passenger['passenger_id']
@@ -127,7 +150,7 @@ def login():
             flash(f"Welcome back, {passenger['first_name']}!", 'success')
             return redirect(url_for('index'))
         else:
-            flash('Invalid credentials', 'error')
+            flash('Invalid email or password', 'error')
     
     return render_template('passenger/login.html')
 
