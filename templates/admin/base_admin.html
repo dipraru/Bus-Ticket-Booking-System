@@ -39,6 +39,7 @@
                         <i class="fas fa-user-shield"></i> {{ session.admin_username }}
                     </a>
                     <ul class="dropdown-menu">
+                        <li><a href="{{ url_for('admin.change_password') }}"><i class="fas fa-key"></i> Change Password</a></li>
                         <li><a href="{{ url_for('admin.logout') }}"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
                     </ul>
                 </li>

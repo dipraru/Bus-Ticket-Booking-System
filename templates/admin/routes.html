@@ -30,7 +30,7 @@
                     <tbody>
                         {% for route in routes %}
                             <tr>
-                                <td>{{ route.route_id }}</td>
+                                <td>{{ loop.index }}</td>
                                 <td>{{ route.route_name }}</td>
                                 <td>{{ route.source_city }}</td>
                                 <td>{{ route.destination_city }}</td>

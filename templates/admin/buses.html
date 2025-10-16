@@ -29,7 +29,7 @@
                     <tbody>
                         {% for bus in buses %}
                             <tr>
-                                <td>{{ bus.bus_id }}</td>
+                                <td>{{ loop.index }}</td>
                                 <td><strong>{{ bus.bus_number }}</strong></td>
                                 <td><span class="badge badge-{{ bus.bus_type }}">{{ bus.bus_type }}</span></td>
                                 <td>{{ bus.operator_name }}</td>

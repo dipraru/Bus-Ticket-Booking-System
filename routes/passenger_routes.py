@@ -190,37 +190,62 @@ def profile():
 
 
 @passenger_bp.route('/profile/edit', methods=['GET', 'POST'])
+@passenger_required
 def edit_profile():
     """Edit passenger profile"""
-    if 'passenger_id' not in session:
-        flash('Please login first', 'error')
-        return redirect(url_for('passenger.login'))
-    
     passenger_id = session['passenger_id']
     
     if request.method == 'POST':
         first_name = request.form.get('first_name')
         last_name = request.form.get('last_name')
+        email = request.form.get('email')
         phone = request.form.get('phone')
         age = request.form.get('age')
         gender = request.form.get('gender')
         address = request.form.get('address')
         city = request.form.get('city')
         
+        # Validation
+        if not all([first_name, last_name, email, phone, age, gender]):
+            flash('All required fields must be filled', 'error')
+            return redirect(url_for('passenger.edit_profile'))
+        
+        # Email validation
+        if not re.match(r"[^@]+@[^@]+\.[^@]+", email):
+            flash('Invalid email address', 'error')
+            return redirect(url_for('passenger.edit_profile'))
+        
+        # Phone validation (10 digits)
+        if not re.match(r"^\d{10}$", phone):
+            flash('Phone number must be exactly 10 digits', 'error')
+            return redirect(url_for('passenger.edit_profile'))
+        
+        # Check if email is already used by another passenger
+        existing = execute_single(
+            "SELECT passenger_id FROM passengers WHERE email = %s AND passenger_id != %s",
+            (email, passenger_id)
+        )
+        if existing:
+            flash('Email already registered by another user', 'error')
+            return redirect(url_for('passenger.edit_profile'))
+        
+        # Add +880 prefix to phone before storing
+        full_phone = f"+880{phone}"
+        
         query = """
             UPDATE passengers 
-            SET first_name = %s, last_name = %s, phone = %s, 
+            SET first_name = %s, last_name = %s, email = %s, phone = %s, 
                 age = %s, gender = %s, address = %s, city = %s
             WHERE passenger_id = %s
         """
-        result = execute_update(query, (first_name, last_name, phone, age, gender, address, city, passenger_id))
+        result = execute_update(query, (first_name, last_name, email, full_phone, age, gender, address, city, passenger_id))
         
         if result:
             session['passenger_name'] = f"{first_name} {last_name}"
-            flash('Profile updated successfully', 'success')
+            flash('Profile updated successfully!', 'success')
             return redirect(url_for('passenger.profile'))
         else:
-            flash('Update failed', 'error')
+            flash('Update failed. Please try again.', 'error')
     
     passenger = execute_single(
         "SELECT * FROM passengers WHERE passenger_id = %s",
@@ -229,13 +254,63 @@ def edit_profile():
     return render_template('passenger/edit_profile.html', passenger=passenger)
 
 
+@passenger_bp.route('/profile/change-password', methods=['GET', 'POST'])
+@passenger_required
+def change_password():
+    """Change passenger password"""
+    passenger_id = session['passenger_id']
+    
+    if request.method == 'POST':
+        current_password = request.form.get('current_password')
+        new_password = request.form.get('new_password')
+        confirm_password = request.form.get('confirm_password')
+        
+        # Validation
+        if not all([current_password, new_password, confirm_password]):
+            flash('All fields are required', 'error')
+            return render_template('passenger/change_password.html')
+        
+        # Check if new passwords match
+        if new_password != confirm_password:
+            flash('New passwords do not match', 'error')
+            return render_template('passenger/change_password.html')
+        
+        # Check password length
+        if len(new_password) < 6:
+            flash('Password must be at least 6 characters long', 'error')
+            return render_template('passenger/change_password.html')
+        
+        # Get current passenger
+        passenger = execute_single(
+            "SELECT password_hash FROM passengers WHERE passenger_id = %s",
+            (passenger_id,)
+        )
+        
+        # Verify current password
+        if not check_password_hash(passenger['password_hash'], current_password):
+            flash('Current password is incorrect', 'error')
+            return render_template('passenger/change_password.html')
+        
+        # Hash new password
+        new_password_hash = generate_password_hash(new_password)
+        
+        # Update password
+        query = "UPDATE passengers SET password_hash = %s WHERE passenger_id = %s"
+        result = execute_update(query, (new_password_hash, passenger_id))
+        
+        if result:
+            flash('Password changed successfully!', 'success')
+            return redirect(url_for('passenger.profile'))
+        else:
+            flash('Password change failed. Please try again.', 'error')
+    
+    return render_template('passenger/change_password.html')
+
+
 @passenger_bp.route('/bookings')
+@passenger_required
 def bookings():
     """View booking history"""
-    if 'passenger_id' not in session:
-        flash('Please login first', 'error')
-        return redirect(url_for('passenger.login'))
-    
     passenger_id = session['passenger_id']
     
     # Get all bookings with details using the view
@@ -249,12 +324,9 @@ def bookings():
 
 
 @passenger_bp.route('/booking/<booking_id>')
+@passenger_required
 def booking_details(booking_id):
     """View specific booking details"""
-    if 'passenger_id' not in session:
-        flash('Please login first', 'error')
-        return redirect(url_for('passenger.login'))
-    
     passenger_id = session['passenger_id']
     
     # Get booking details

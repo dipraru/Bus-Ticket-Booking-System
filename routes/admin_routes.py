@@ -5,6 +5,7 @@ Handles route, bus, schedule management and reporting
 
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from database.connection import execute_query, execute_single, execute_update, call_procedure
+from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
 from functools import wraps
 
@@ -59,6 +60,46 @@ def logout():
     session.clear()
     flash('Successfully logged out', 'success')
     return redirect(url_for('admin.login'))
+
+
+@admin_bp.route('/change-password', methods=['GET', 'POST'])
+@admin_required
+def change_password():
+    """Change admin password"""
+    global ADMIN_PASSWORD
+    
+    if request.method == 'POST':
+        current_password = request.form.get('current_password')
+        new_password = request.form.get('new_password')
+        confirm_password = request.form.get('confirm_password')
+        
+        # Validation
+        if not all([current_password, new_password, confirm_password]):
+            flash('All fields are required', 'error')
+            return render_template('admin/change_password.html')
+        
+        # Check if current password matches
+        if current_password != ADMIN_PASSWORD:
+            flash('Current password is incorrect', 'error')
+            return render_template('admin/change_password.html')
+        
+        # Check if new passwords match
+        if new_password != confirm_password:
+            flash('New passwords do not match', 'error')
+            return render_template('admin/change_password.html')
+        
+        # Check password length
+        if len(new_password) < 6:
+            flash('Password must be at least 6 characters long', 'error')
+            return render_template('admin/change_password.html')
+        
+        # Update the admin password (in production, store in database with hash)
+        ADMIN_PASSWORD = new_password
+        
+        flash('Password changed successfully! Please note: This change is temporary until server restart. For permanent changes, update the database.', 'warning')
+        return redirect(url_for('admin.dashboard'))
+    
+    return render_template('admin/change_password.html')
 
 
 @admin_bp.route('/')

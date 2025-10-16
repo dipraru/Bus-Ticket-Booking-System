@@ -82,7 +82,13 @@
         </div>
 
         <div class="profile-actions">
-            <a href="{{ url_for('passenger.bookings') }}" class="btn-primary">
+            <a href="{{ url_for('passenger.edit_profile') }}" class="btn-primary">
+                <i class="fas fa-edit"></i> Edit Profile
+            </a>
+            <a href="{{ url_for('passenger.change_password') }}" class="btn-primary">
+                <i class="fas fa-key"></i> Change Password
+            </a>
+            <a href="{{ url_for('passenger.bookings') }}" class="btn-secondary">
                 <i class="fas fa-list"></i> View My Bookings
             </a>
             <a href="{{ url_for('index') }}" class="btn-secondary">
@@ -221,22 +227,22 @@
 }
 
 .btn-primary {
-    background: var(--primary-color);
-    color: white;
+    background: var(--primary-color) !important;
+    color: white !important;
 }
 
 .btn-primary:hover {
-    background: var(--primary-dark);
+    background: var(--primary-dark) !important;
     transform: translateY(-2px);
 }
 
 .btn-secondary {
-    background: var(--gray-200);
-    color: var(--gray-800);
+    background: var(--gray-200) !important;
+    color: var(--gray-800) !important;
 }
 
 .btn-secondary:hover {
-    background: var(--gray-300);
+    background: var(--gray-300) !important;
 }
 
 @media (max-width: 768px) {

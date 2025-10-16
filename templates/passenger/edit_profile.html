@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Profile - Bus Booking System{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="container">
+        <div class="auth-card" style="max-width: 700px;">
+            <div class="auth-header">
+                <i class="fas fa-user-edit"></i>
+                <h2>Edit Profile</h2>
+                <p>Update your personal information</p>
+            </div>
+            
+            <form action="{{ url_for('passenger.edit_profile') }}" method="POST" class="auth-form">
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label for="first_name">First Name *</label>
+                        <input type="text" id="first_name" name="first_name" class="form-control" 
+                               value="{{ passenger.first_name }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="last_name">Last Name *</label>
+                        <input type="text" id="last_name" name="last_name" class="form-control" 
+                               value="{{ passenger.last_name }}" required>
+                    </div>
+                </div>
+                
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label for="email">Email Address *</label>
+                        <input type="email" id="email" name="email" class="form-control" 
+                               value="{{ passenger.email }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="phone">Phone Number *</label>
+                        <div class="phone-input">
+                            <span class="phone-prefix">+880</span>
+                            <input type="tel" id="phone" name="phone" class="form-control phone-field" 
+                                   pattern="[0-9]{10}" 
+                                   placeholder="1712345678"
+                                   title="10-digit phone number" 
+                                   maxlength="10" 
+                                   value="{{ passenger.phone[4:] if passenger.phone.startswith('+880') else passenger.phone }}"
+                                   required>
+                        </div>
+                        <small class="form-text">Enter 10 digits without country code</small>
+                    </div>
+                </div>
+                
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label for="age">Age *</label>
+                        <input type="number" id="age" name="age" class="form-control" 
+                               min="1" max="120" value="{{ passenger.age }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="gender">Gender *</label>
+                        <select id="gender" name="gender" class="form-control" required>
+                            <option value="">Select Gender</option>
+                            <option value="Male" {% if passenger.gender == 'Male' %}selected{% endif %}>Male</option>
+                            <option value="Female" {% if passenger.gender == 'Female' %}selected{% endif %}>Female</option>
+                            <option value="Other" {% if passenger.gender == 'Other' %}selected{% endif %}>Other</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="address">Address</label>
+                    <input type="text" id="address" name="address" class="form-control" 
+                           value="{{ passenger.address or '' }}">
+                </div>
+                
+                <div class="form-group">
+                    <label for="city">City</label>
+                    <input type="text" id="city" name="city" class="form-control" 
+                           value="{{ passenger.city or '' }}">
+                </div>
+                
+                <div class="form-row-2">
+                    <a href="{{ url_for('passenger.profile') }}" class="btn-cancel">
+                        <i class="fas fa-times"></i> Cancel
+                    </a>
+                    <button type="submit" class="btn-submit">
+                        <i class="fas fa-save"></i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<script>
+// Phone number validation (only digits)
+document.getElementById('phone').addEventListener('input', function(e) {
+    this.value = this.value.replace(/[^0-9]/g, '');
+});
+</script>
+
+<style>
+.btn-cancel, .btn-submit {
+    flex: 1;
+    padding: 0.75rem;
+    border-radius: var(--border-radius);
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    transition: var(--transition);
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1rem;
+}
+
+.btn-cancel {
+    background: var(--gray-300);
+    color: var(--gray-800);
+}
+
+.btn-cancel:hover {
+    background: var(--gray-400);
+}
+
+.btn-submit {
+    background: var(--primary-color);
+    color: white;
+}
+
+.btn-submit:hover {
+    background: var(--primary-dark);
+    transform: translateY(-2px);
+}
+</style>
+{% endblock %}
