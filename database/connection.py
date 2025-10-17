@@ -174,10 +174,10 @@ def call_procedure(procedure_name, args=()):
         args: Tuple of arguments
     
     Returns:
-        Results from the procedure
+        Results from the procedure as list of dictionaries
     """
     try:
-        with get_db_cursor() as cursor:
+        with get_db_cursor(dictionary=True) as cursor:
             cursor.callproc(procedure_name, args)
             results = []
             for result in cursor.stored_results():
@@ -185,7 +185,7 @@ def call_procedure(procedure_name, args=()):
             return results
     except Error as e:
         print(f"Error calling procedure: {e}")
-        return None
+        return []
 
 
 def get_last_insert_id():

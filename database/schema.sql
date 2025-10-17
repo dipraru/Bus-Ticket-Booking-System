@@ -145,6 +145,8 @@ CREATE TABLE booking_audit_log (
 CREATE VIEW booking_summary AS
 SELECT 
     b.booking_id,
+    b.passenger_id,
+    b.schedule_id,
     CONCAT(p.first_name, ' ', p.last_name) as passenger_name,
     p.email,
     p.phone,

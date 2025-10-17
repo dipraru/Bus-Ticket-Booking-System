@@ -247,7 +247,7 @@ def payment(booking_id):
 
 @booking_bp.route('/success/<booking_id>')
 @passenger_required_for_booking
-def booking_success(booking_id):
+def success(booking_id):
     """Booking success page"""
     passenger_id = session['passenger_id']
     
@@ -256,6 +256,10 @@ def booking_success(booking_id):
         SELECT * FROM booking_summary
         WHERE booking_id = %s AND passenger_id = %s
     """, (booking_id, passenger_id))
+    
+    if not booking:
+        flash('Booking not found', 'error')
+        return redirect(url_for('passenger.bookings'))
     
     # Get payment details
     payment = execute_single("""
