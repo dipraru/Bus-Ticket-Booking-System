@@ -11,10 +11,6 @@ from functools import wraps
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
-# Admin credentials (in production, use database with hashed passwords)
-ADMIN_USERNAME = "admin"
-ADMIN_PASSWORD = "admin123"
-
 
 def admin_required(f):
     """Decorator to check if user is admin"""
@@ -41,11 +37,18 @@ def login():
         username = request.form.get('username')
         password = request.form.get('password')
         
-        if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
+        # Get admin from database
+        admin = execute_single(
+            "SELECT * FROM admins WHERE username = %s",
+            (username,)
+        )
+        
+        if admin and check_password_hash(admin['password_hash'], password):
             # Clear any passenger session
             session.clear()
             session['is_admin'] = True
-            session['admin_username'] = username
+            session['admin_id'] = admin['admin_id']
+            session['admin_username'] = admin['username']
             flash('Successfully logged in as admin!', 'success')
             return redirect(url_for('admin.dashboard'))
         else:
@@ -66,7 +69,7 @@ def logout():
 @admin_required
 def change_password():
     """Change admin password"""
-    global ADMIN_PASSWORD
+    admin_id = session.get('admin_id')
     
     if request.method == 'POST':
         current_password = request.form.get('current_password')
@@ -78,8 +81,18 @@ def change_password():
             flash('All fields are required', 'error')
             return render_template('admin/change_password.html')
         
+        # Get current admin
+        admin = execute_single(
+            "SELECT password_hash FROM admins WHERE admin_id = %s",
+            (admin_id,)
+        )
+        
+        if not admin:
+            flash('Admin account not found', 'error')
+            return redirect(url_for('admin.logout'))
+        
         # Check if current password matches
-        if current_password != ADMIN_PASSWORD:
+        if not check_password_hash(admin['password_hash'], current_password):
             flash('Current password is incorrect', 'error')
             return render_template('admin/change_password.html')
         
@@ -93,11 +106,18 @@ def change_password():
             flash('Password must be at least 6 characters long', 'error')
             return render_template('admin/change_password.html')
         
-        # Update the admin password (in production, store in database with hash)
-        ADMIN_PASSWORD = new_password
+        # Hash and update the password
+        new_password_hash = generate_password_hash(new_password)
+        result = execute_update(
+            "UPDATE admins SET password_hash = %s WHERE admin_id = %s",
+            (new_password_hash, admin_id)
+        )
         
-        flash('Password changed successfully! Please note: This change is temporary until server restart. For permanent changes, update the database.', 'warning')
-        return redirect(url_for('admin.dashboard'))
+        if result:
+            flash('Password changed successfully!', 'success')
+            return redirect(url_for('admin.dashboard'))
+        else:
+            flash('Password change failed. Please try again.', 'error')
     
     return render_template('admin/change_password.html')
 

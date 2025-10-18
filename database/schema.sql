@@ -15,7 +15,22 @@ USE bus_booking_system;
 -- TABLE CREATION (DDL Operations)
 -- ============================================
 
--- 1. Passengers Table
+-- 1. Admins Table
+CREATE TABLE admins (
+    admin_id INT PRIMARY KEY AUTO_INCREMENT,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    email VARCHAR(100),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_username (username)
+);
+
+-- Insert default admin (password: admin123)
+INSERT INTO admins (username, password_hash, email) 
+VALUES ('admin', 'scrypt:32768:8:1$vqjldpsL49RI4nX5$db1d22d860596ed6c15649f2f8aa9eaea728ec3e47109d179be74489a08b55c2495a200d9cbf0225ebc879dbe035eae26d8d81dc3ff93e68e90584f9bcb27760', 'admin@busbooking.com');
+
+-- 2. Passengers Table
 CREATE TABLE passengers (
     passenger_id INT PRIMARY KEY AUTO_INCREMENT,
     first_name VARCHAR(50) NOT NULL,
@@ -33,7 +48,7 @@ CREATE TABLE passengers (
     INDEX idx_phone (phone)
 );
 
--- 2. Routes Table
+-- 3. Routes Table
 CREATE TABLE routes (
     route_id INT PRIMARY KEY AUTO_INCREMENT,
     route_name VARCHAR(100) NOT NULL,
@@ -46,7 +61,7 @@ CREATE TABLE routes (
     INDEX idx_cities (source_city, destination_city)
 );
 
--- 3. Buses Table
+-- 4. Buses Table
 CREATE TABLE buses (
     bus_id INT PRIMARY KEY AUTO_INCREMENT,
     bus_number VARCHAR(20) UNIQUE NOT NULL,
@@ -59,7 +74,7 @@ CREATE TABLE buses (
     INDEX idx_bus_number (bus_number)
 );
 
--- 4. Schedules Table
+-- 5. Schedules Table
 CREATE TABLE schedules (
     schedule_id INT PRIMARY KEY AUTO_INCREMENT,
     route_id INT NOT NULL,
@@ -78,7 +93,7 @@ CREATE TABLE schedules (
     INDEX idx_status (status)
 );
 
--- 5. Bookings Table
+-- 6. Bookings Table
 CREATE TABLE bookings (
     booking_id VARCHAR(20) PRIMARY KEY,
     passenger_id INT NOT NULL,
@@ -98,7 +113,7 @@ CREATE TABLE bookings (
     INDEX idx_booking_date (booking_date)
 );
 
--- 6. Payments Table
+-- 7. Payments Table
 CREATE TABLE payments (
     payment_id INT PRIMARY KEY AUTO_INCREMENT,
     booking_id VARCHAR(20) NOT NULL,
@@ -112,7 +127,7 @@ CREATE TABLE payments (
     INDEX idx_transaction (transaction_id)
 );
 
--- 7. Seat Availability Table
+-- 8. Seat Availability Table
 CREATE TABLE seat_availability (
     availability_id INT PRIMARY KEY AUTO_INCREMENT,
     schedule_id INT NOT NULL,
@@ -125,7 +140,7 @@ CREATE TABLE seat_availability (
     INDEX idx_schedule_availability (schedule_id, is_available)
 );
 
--- 8. Audit Log Table (for tracking changes)
+-- 9. Audit Log Table (for tracking changes)
 CREATE TABLE booking_audit_log (
     log_id INT PRIMARY KEY AUTO_INCREMENT,
     booking_id VARCHAR(20),
