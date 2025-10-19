@@ -18,20 +18,24 @@
                         <thead>
                             <tr>
                                 <th>Date</th>
+                                <th>Route</th>
                                 <th>Total Bookings</th>
-                                <th>Confirmed</th>
-                                <th>Cancelled</th>
-                                <th>Total Revenue</th>
+                                <th>Seats Sold</th>
+                                <th>Daily Revenue</th>
+                                <th>Confirmed Revenue</th>
+                                <th>Cancelled Revenue</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for report in today_report %}
                                 <tr>
                                     <td>{{ report.booking_date.strftime('%d %b %Y') if report.booking_date is not string else report.booking_date }}</td>
-                                    <td>{{ report.total_bookings }}</td>
-                                    <td>{{ report.confirmed_bookings }}</td>
-                                    <td>{{ report.cancelled_bookings }}</td>
-                                    <td><strong>{{ report.total_revenue|currency }}</strong></td>
+                                    <td>{{ report.source_city }} → {{ report.destination_city }}</td>
+                                    <td>{{ report.total_bookings|default(0, true) }}</td>
+                                    <td>{{ report.total_seats_sold|default(0, true) }}</td>
+                                    <td><strong>{{ report.daily_revenue|default(0, true)|currency }}</strong></td>
+                                    <td>{{ report.confirmed_revenue|default(0, true)|currency }}</td>
+                                    <td>{{ report.cancelled_revenue|default(0, true)|currency }}</td>
                                 </tr>
                             {% endfor %}
                         </tbody>
@@ -51,20 +55,22 @@
                         <thead>
                             <tr>
                                 <th>Route Name</th>
+                                <th>Source → Destination</th>
                                 <th>Total Bookings</th>
-                                <th>Total Passengers</th>
+                                <th>Total Seats Sold</th>
                                 <th>Total Revenue</th>
-                                <th>Avg Booking Value</th>
+                                <th>Avg Booking Amount</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for route in route_performance %}
                                 <tr>
                                     <td><strong>{{ route.route_name }}</strong></td>
-                                    <td>{{ route.total_bookings }}</td>
-                                    <td>{{ route.total_passengers }}</td>
-                                    <td>{{ route.total_revenue|currency }}</td>
-                                    <td>{{ route.avg_booking_value|currency }}</td>
+                                    <td>{{ route.source_city }} → {{ route.destination_city }}</td>
+                                    <td>{{ route.total_bookings|default(0, true) }}</td>
+                                    <td>{{ route.total_seats_sold|default(0, true) }}</td>
+                                    <td>{{ route.total_revenue|default(0, true)|currency }}</td>
+                                    <td>{{ route.avg_booking_amount|default(0, true)|currency }}</td>
                                 </tr>
                             {% endfor %}
                         </tbody>
@@ -86,20 +92,26 @@
                                 <th>Rank</th>
                                 <th>Passenger Name</th>
                                 <th>Email</th>
-                                <th>Phone</th>
                                 <th>Total Bookings</th>
                                 <th>Total Spent</th>
+                                <th>Last Booking</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for passenger in top_passengers %}
                                 <tr>
                                     <td>{{ loop.index }}</td>
-                                    <td><strong>{{ passenger.first_name }} {{ passenger.last_name }}</strong></td>
+                                    <td><strong>{{ passenger.passenger_name }}</strong></td>
                                     <td>{{ passenger.email }}</td>
-                                    <td>{{ passenger.phone }}</td>
-                                    <td>{{ passenger.total_bookings }}</td>
-                                    <td>{{ passenger.total_spent|currency }}</td>
+                                    <td>{{ passenger.total_bookings|default(0, true) }}</td>
+                                    <td>{{ passenger.total_spent|default(0, true)|currency }}</td>
+                                    <td>
+                                        {% if passenger.last_booking %}
+                                            {{ passenger.last_booking.strftime('%d %b %Y') if passenger.last_booking is not string else passenger.last_booking }}
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </td>
                                 </tr>
                             {% endfor %}
                         </tbody>
@@ -126,9 +138,9 @@
                         <tbody>
                             {% for month in monthly_revenue %}
                                 <tr>
-                                    <td><strong>{{ month.month }}</strong></td>
-                                    <td>{{ month.bookings }}</td>
-                                    <td>{{ month.revenue|currency }}</td>
+                                    <td><strong>{{ month.month|default('N/A') }}</strong></td>
+                                    <td>{{ month.bookings|default(0) }}</td>
+                                    <td>{{ month.revenue|default(0)|currency }}</td>
                                 </tr>
                             {% endfor %}
                         </tbody>
