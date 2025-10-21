@@ -20,9 +20,19 @@ from routes.api_routes import api_bp
 # Import database utilities
 from database.connection import test_connection, execute_query, execute_single
 
+# Import scheduler
+from utils.scheduler import start_scheduler, stop_scheduler
+import atexit
+
 # Create Flask application
 app = Flask(__name__)
 app.secret_key = os.getenv('SECRET_KEY', 'your-secret-key-change-in-production')
+
+# Start background scheduler for automatic booking cancellation
+scheduler = start_scheduler()
+
+# Register cleanup on app shutdown
+atexit.register(lambda: stop_scheduler(scheduler))
 
 # Register blueprints
 app.register_blueprint(passenger_bp)

@@ -501,3 +501,118 @@ def reports():
                          route_performance=route_performance,
                          top_passengers=top_passengers,
                          monthly_revenue=monthly_revenue)
+
+
+@admin_bp.route('/pending-payments')
+@admin_required
+def pending_payments():
+    """View all pending payment approvals"""
+    pending = execute_query("""
+        SELECT 
+            b.booking_id,
+            b.transaction_id,
+            b.bkash_number,
+            b.payment_submitted_time,
+            b.total_amount,
+            b.seat_numbers,
+            p.first_name,
+            p.last_name,
+            CONCAT(p.first_name, ' ', p.last_name) as passenger_name,
+            p.email,
+            p.phone,
+            r.route_name,
+            r.source_city,
+            r.destination_city,
+            s.departure_date,
+            s.departure_time
+        FROM bookings b
+        JOIN passengers p ON b.passenger_id = p.passenger_id
+        JOIN schedules s ON b.schedule_id = s.schedule_id
+        JOIN routes r ON s.route_id = r.route_id
+        WHERE b.payment_status = 'Pending_Approval'
+        ORDER BY b.payment_submitted_time ASC
+    """)
+    
+    return render_template('admin/pending_payments.html', pending_payments=pending)
+
+
+@admin_bp.route('/approve-payment/<booking_id>', methods=['POST'])
+@admin_required
+def approve_payment(booking_id):
+    """Approve a pending payment"""
+    # Get booking details
+    booking = execute_single("""
+        SELECT * FROM bookings WHERE booking_id = %s AND payment_status = 'Pending_Approval'
+    """, (booking_id,))
+    
+    if not booking:
+        flash('Booking not found or already processed', 'error')
+        return redirect(url_for('admin.pending_payments'))
+    
+    # Update booking status to confirmed and payment status to paid
+    result = execute_update("""
+        UPDATE bookings 
+        SET booking_status = 'Confirmed', 
+            payment_status = 'Paid'
+        WHERE booking_id = %s
+    """, (booking_id,))
+    
+    if result:
+        # Create payment record
+        execute_update("""
+            INSERT INTO payments 
+            (booking_id, payment_method, payment_amount, transaction_id, payment_status)
+            VALUES (%s, 'bKash', %s, %s, 'Success')
+        """, (booking_id, booking['total_amount'], booking['transaction_id']))
+        
+        flash(f'Payment approved successfully! Booking {booking_id} confirmed.', 'success')
+    else:
+        flash('Failed to approve payment. Please try again.', 'error')
+    
+    return redirect(url_for('admin.pending_payments'))
+
+
+@admin_bp.route('/reject-payment/<booking_id>', methods=['POST'])
+@admin_required
+def reject_payment(booking_id):
+    """Reject a pending payment and cancel the booking"""
+    # Get booking details
+    booking = execute_single("""
+        SELECT * FROM bookings WHERE booking_id = %s AND payment_status = 'Pending_Approval'
+    """, (booking_id,))
+    
+    if not booking:
+        flash('Booking not found or already processed', 'error')
+        return redirect(url_for('admin.pending_payments'))
+    
+    # Update booking status to cancelled and payment to failed
+    from datetime import datetime
+    result = execute_update("""
+        UPDATE bookings 
+        SET booking_status = 'Cancelled', 
+            payment_status = 'Failed',
+            cancellation_date = %s
+        WHERE booking_id = %s
+    """, (datetime.now(), booking_id))
+    
+    if result:
+        # Release seats back to availability
+        execute_update("""
+            UPDATE seat_availability 
+            SET is_available = TRUE, booking_id = NULL
+            WHERE booking_id = %s
+        """, (booking_id,))
+        
+        # Update schedule available seats
+        execute_update("""
+            UPDATE schedules 
+            SET available_seats = available_seats + %s
+            WHERE schedule_id = %s
+        """, (booking['num_seats'], booking['schedule_id']))
+        
+        flash(f'Payment rejected. Booking {booking_id} cancelled and seats released.', 'success')
+    else:
+        flash('Failed to reject payment. Please try again.', 'error')
+    
+    return redirect(url_for('admin.pending_payments'))
+

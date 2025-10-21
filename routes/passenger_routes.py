@@ -5,6 +5,7 @@ Handles passenger registration, login, profile, and booking history
 
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from database.connection import execute_query, execute_single, execute_update
+from utils.scheduler import cancel_expired_bookings
 from functools import wraps
 from werkzeug.security import generate_password_hash, check_password_hash
 import re
@@ -307,12 +308,19 @@ def change_password():
     return render_template('passenger/change_password.html')
 
 
-@passenger_bp.route('/bookings')
+@passenger_bp.route('/bookings', endpoint='bookings')
 @passenger_required
-def bookings():
+def my_bookings():
     """View booking history"""
     passenger_id = session['passenger_id']
     
+    # Auto-cancel any expired pending bookings before showing list
+    try:
+        cancel_expired_bookings()
+    except Exception as exc:
+        # Avoid breaking user flow if background cleanup fails
+        print(f"Warning: auto-cancel check failed: {exc}")
+
     # Get all bookings with details using the view
     bookings = execute_query("""
         SELECT * FROM booking_summary
@@ -320,7 +328,7 @@ def bookings():
         ORDER BY booking_date DESC
     """, (passenger_id,))
     
-    return render_template('passenger/bookings.html', bookings=bookings)
+    return render_template('passenger/my_bookings.html', bookings=bookings)
 
 
 @passenger_bp.route('/booking/<booking_id>')
@@ -346,3 +354,85 @@ def booking_details(booking_id):
     """, (booking_id,))
     
     return render_template('passenger/booking_details.html', booking=booking, payment=payment)
+
+
+@passenger_bp.route('/confirm-ticket/<booking_id>', methods=['GET', 'POST'])
+@passenger_required
+def confirm_ticket(booking_id):
+    """Confirm ticket with bKash payment"""
+    passenger_id = session['passenger_id']
+    
+    # Get booking details
+    booking = execute_single("""
+        SELECT b.*, 
+               r.route_name,
+               r.source_city,
+               r.destination_city,
+               s.departure_date,
+               s.departure_time
+        FROM bookings b
+        JOIN schedules s ON b.schedule_id = s.schedule_id
+        JOIN routes r ON s.route_id = r.route_id
+        WHERE b.booking_id = %s AND b.passenger_id = %s
+    """, (booking_id, passenger_id))
+    
+    if not booking:
+        flash('Booking not found', 'error')
+        return redirect(url_for('passenger.bookings'))
+    
+    # Check if already confirmed or pending approval
+    if booking['payment_status'] in ['Paid', 'Pending_Approval']:
+        flash('This booking is already confirmed or awaiting payment approval', 'info')
+        return redirect(url_for('passenger.booking_details', booking_id=booking_id))
+    
+    # Check if cancelled
+    if booking['booking_status'] == 'Cancelled':
+        flash('This booking has been cancelled', 'error')
+        return redirect(url_for('passenger.bookings'))
+    
+    if request.method == 'POST':
+        transaction_id = request.form.get('transaction_id', '').strip()
+        
+        if not transaction_id or len(transaction_id) < 10:
+            flash('Please provide a valid transaction ID (minimum 10 characters)', 'error')
+            return render_template('passenger/confirm_ticket.html', booking=booking)
+        
+        # Update booking with transaction ID and set status to pending approval
+        result = execute_update("""
+            UPDATE bookings 
+            SET transaction_id = %s,
+                payment_status = 'Pending_Approval',
+                payment_submitted_time = NOW()
+            WHERE booking_id = %s
+              AND payment_status = 'Pending'
+              AND booking_status = 'Pending'
+        """, (transaction_id, booking_id))
+        
+        if result:
+            # Update seat availability
+            seats = booking['seat_numbers'].split(',')
+            for seat in seats:
+                seat = seat.strip()
+                execute_update("""
+                    UPDATE seat_availability 
+                    SET is_available = FALSE, booking_id = %s
+                    WHERE schedule_id = %s AND seat_number = %s
+                """, (booking_id, booking['schedule_id'], seat))
+            
+            # Update schedule available seats
+            execute_update("""
+                UPDATE schedules 
+                SET available_seats = GREATEST(0, available_seats - %s)
+                WHERE schedule_id = %s
+            """, (booking['num_seats'], booking['schedule_id']))
+            
+            flash('Payment submitted successfully! Your transaction is pending admin approval.', 'success')
+            return redirect(url_for('passenger.booking_details', booking_id=booking_id))
+        elif result == 0:
+            flash('This booking is no longer pending or payment has already been submitted.', 'info')
+            return redirect(url_for('passenger.booking_details', booking_id=booking_id))
+        else:
+            flash('Failed to submit payment. Please try again.', 'error')
+    
+    return render_template('passenger/confirm_ticket.html', booking=booking)
+

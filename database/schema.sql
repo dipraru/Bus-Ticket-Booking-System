@@ -103,13 +103,18 @@ CREATE TABLE bookings (
     total_amount DECIMAL(8,2) NOT NULL,
     booking_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     booking_status ENUM('Confirmed', 'Cancelled', 'Pending', 'Completed') DEFAULT 'Pending',
-    payment_status ENUM('Paid', 'Pending', 'Failed', 'Refunded') DEFAULT 'Pending',
+    payment_status ENUM('Paid', 'Pending', 'Failed', 'Refunded', 'Pending_Approval') DEFAULT 'Pending',
+    payment_method ENUM('bKash') DEFAULT 'bKash',
+    transaction_id VARCHAR(100) NULL,
+    bkash_number VARCHAR(20) DEFAULT '01712345678',
+    payment_submitted_time TIMESTAMP NULL,
     cancellation_date TIMESTAMP NULL,
     FOREIGN KEY (passenger_id) REFERENCES passengers(passenger_id) ON DELETE CASCADE,
     FOREIGN KEY (schedule_id) REFERENCES schedules(schedule_id) ON DELETE CASCADE,
     INDEX idx_passenger (passenger_id),
     INDEX idx_schedule (schedule_id),
     INDEX idx_booking_status (booking_status),
+    INDEX idx_payment_status (payment_status),
     INDEX idx_booking_date (booking_date)
 );
 

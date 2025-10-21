@@ -1,0 +1,425 @@
+{% extends "base.html" %}
+
+{% block title %}Pending Payments - Admin Panel{% endblock %}
+
+{% block content %}
+<section class="admin-section">
+    <div class="container">
+        <div class="admin-header">
+            <div>
+                <h1><i class="fas fa-money-check-alt"></i> Pending Payment Approvals</h1>
+                <p>Review and approve/reject bKash payment transactions</p>
+            </div>
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+
+        {% if pending_payments %}
+            <div class="payments-grid">
+                {% for payment in pending_payments %}
+                    <div class="payment-card">
+                        <div class="payment-header">
+                            <div class="booking-ref">
+                                <strong>Booking ID:</strong> {{ payment.booking_id }}
+                            </div>
+                            <div class="payment-badge pending">
+                                <i class="fas fa-clock"></i> Pending Approval
+                            </div>
+                        </div>
+
+                        <div class="payment-body">
+                            <!-- Passenger Details -->
+                            <div class="section">
+                                <h3><i class="fas fa-user"></i> Passenger Details</h3>
+                                <div class="detail-grid">
+                                    <div class="detail">
+                                        <span class="label">Name:</span>
+                                        <span class="value">{{ payment.passenger_name }}</span>
+                                    </div>
+                                    <div class="detail">
+                                        <span class="label">Email:</span>
+                                        <span class="value">{{ payment.email }}</span>
+                                    </div>
+                                    <div class="detail">
+                                        <span class="label">Phone:</span>
+                                        <span class="value">{{ payment.phone }}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Journey Details -->
+                            <div class="section">
+                                <h3><i class="fas fa-route"></i> Journey Details</h3>
+                                <div class="detail-grid">
+                                    <div class="detail">
+                                        <span class="label">Route:</span>
+                                        <span class="value">{{ payment.source_city }} → {{ payment.destination_city }}</span>
+                                    </div>
+                                    <div class="detail">
+                                        <span class="label">Date:</span>
+                                        <span class="value">{{ payment.departure_date }}</span>
+                                    </div>
+                                    <div class="detail">
+                                        <span class="label">Time:</span>
+                                        <span class="value">{{ payment.departure_time }}</span>
+                                    </div>
+                                    <div class="detail">
+                                        <span class="label">Seats:</span>
+                                        <span class="value">{{ payment.seat_numbers }}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Payment Details -->
+                            <div class="section payment-details-section">
+                                <h3><i class="fas fa-receipt"></i> Payment Details</h3>
+                                <div class="payment-info">
+                                    <div class="detail highlighted">
+                                        <span class="label">Transaction ID:</span>
+                                        <span class="value transaction-id">
+                                            <strong>{{ payment.transaction_id }}</strong>
+                                            <button type="button" class="copy-btn" onclick="copyText('{{ payment.transaction_id }}')">
+                                                <i class="fas fa-copy"></i>
+                                            </button>
+                                        </span>
+                                    </div>
+                                    <div class="detail highlighted">
+                                        <span class="label">bKash Number:</span>
+                                        <span class="value">{{ payment.bkash_number }}</span>
+                                    </div>
+                                    <div class="detail">
+                                        <span class="label">Submitted:</span>
+                                        <span class="value">{{ payment.payment_submitted_time.strftime('%Y-%m-%d %I:%M %p') if payment.payment_submitted_time else 'N/A' }}</span>
+                                    </div>
+                                    <div class="detail amount-detail">
+                                        <span class="label">Amount:</span>
+                                        <span class="value amount">{{ payment.total_amount|currency }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="payment-footer">
+                            <form action="{{ url_for('admin.approve_payment', booking_id=payment.booking_id) }}" 
+                                  method="POST" style="display: inline;"
+                                  onsubmit="return confirm('Confirm approval of this payment?')">
+                                <button type="submit" class="btn btn-approve">
+                                    <i class="fas fa-check-circle"></i> Approve Payment
+                                </button>
+                            </form>
+                            <form action="{{ url_for('admin.reject_payment', booking_id=payment.booking_id) }}" 
+                                  method="POST" style="display: inline;"
+                                  onsubmit="return confirm('Confirm rejection of this payment? The booking will be cancelled.')">
+                                <button type="submit" class="btn btn-reject">
+                                    <i class="fas fa-times-circle"></i> Reject Payment
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="no-data">
+                <i class="fas fa-check-double"></i>
+                <h2>No Pending Payments</h2>
+                <p>All payment approvals are up to date!</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<style>
+.admin-section {
+    padding: 2rem 0;
+    min-height: calc(100vh - 200px);
+}
+
+.admin-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.admin-header h1 {
+    color: #2c3e50;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.admin-header h1 i {
+    color: #3498db;
+}
+
+.admin-header p {
+    color: #7f8c8d;
+    margin: 0;
+}
+
+.payments-grid {
+    display: grid;
+    gap: 2rem;
+}
+
+.payment-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    overflow: hidden;
+    transition: all 0.3s;
+}
+
+.payment-card:hover {
+    box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+}
+
+.payment-header {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    padding: 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.booking-ref {
+    font-size: 1.1rem;
+}
+
+.payment-badge {
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.payment-badge.pending {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.payment-body {
+    padding: 2rem;
+}
+
+.section {
+    margin-bottom: 2rem;
+}
+
+.section:last-child {
+    margin-bottom: 0;
+}
+
+.section h3 {
+    color: #2c3e50;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #ecf0f1;
+}
+
+.section h3 i {
+    color: #3498db;
+}
+
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.detail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.detail .label {
+    color: #7f8c8d;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.detail .value {
+    color: #2c3e50;
+    font-weight: 600;
+}
+
+.payment-details-section {
+    background: #f8f9fa;
+    padding: 1.5rem;
+    border-radius: 10px;
+    margin-top: 1.5rem;
+}
+
+.payment-info {
+    display: grid;
+    gap: 1rem;
+}
+
+.detail.highlighted {
+    background: white;
+    padding: 1rem;
+    border-radius: 8px;
+    border-left: 4px solid #3498db;
+}
+
+.transaction-id {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #e74c3c !important;
+    font-family: monospace;
+    font-size: 1.1rem;
+}
+
+.copy-btn {
+    background: #3498db;
+    color: white;
+    border: none;
+    padding: 0.4rem 0.8rem;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.copy-btn:hover {
+    background: #2980b9;
+}
+
+.amount-detail .value.amount {
+    color: #27ae60;
+    font-size: 1.5rem;
+}
+
+.payment-footer {
+    padding: 1.5rem;
+    background: #f8f9fa;
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.btn {
+    padding: 0.75rem 2rem;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+    font-size: 1rem;
+}
+
+.btn-approve {
+    background: linear-gradient(135deg, #27ae60, #2ecc71);
+    color: white;
+}
+
+.btn-approve:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(39, 174, 96, 0.3);
+}
+
+.btn-reject {
+    background: linear-gradient(135deg, #e74c3c, #c0392b);
+    color: white;
+}
+
+.btn-reject:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(231, 76, 60, 0.3);
+}
+
+.btn-secondary {
+    background: #95a5a6;
+    color: white;
+}
+
+.btn-secondary:hover {
+    background: #7f8c8d;
+}
+
+.no-data {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.no-data i {
+    font-size: 4rem;
+    color: #27ae60;
+    margin-bottom: 1rem;
+}
+
+.no-data h2 {
+    color: #2c3e50;
+    margin-bottom: 0.5rem;
+}
+
+.no-data p {
+    color: #7f8c8d;
+}
+
+@media (max-width: 768px) {
+    .admin-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .payment-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .detail-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .payment-footer {
+        flex-direction: column;
+    }
+    
+    .btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+</style>
+
+<script>
+function copyText(text) {
+    navigator.clipboard.writeText(text).then(() => {
+        const btn = event.target.closest('.copy-btn');
+        const originalHTML = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-check"></i>';
+        btn.style.background = '#27ae60';
+        
+        setTimeout(() => {
+            btn.innerHTML = originalHTML;
+            btn.style.background = '#3498db';
+        }, 2000);
+    });
+}
+</script>
+{% endblock %}

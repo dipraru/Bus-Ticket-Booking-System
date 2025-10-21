@@ -1,0 +1,481 @@
+{% extends "base.html" %}
+
+{% block title %}Confirm Ticket - Bus Booking System{% endblock %}
+
+{% block content %}
+<section class="confirm-ticket-section">
+    <div class="container">
+        <div class="confirm-ticket-container">
+            <!-- Booking Summary -->
+            <div class="booking-summary-card">
+                <h2><i class="fas fa-ticket-alt"></i> Booking Summary</h2>
+                <div class="summary-details">
+                    <div class="detail-row">
+                        <span class="label">Booking ID:</span>
+                        <span class="value"><strong>{{ booking.booking_id }}</strong></span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Route:</span>
+                        <span class="value">{{ booking.route_name }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Journey:</span>
+                        <span class="value">{{ booking.source_city }} → {{ booking.destination_city }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Date:</span>
+                        <span class="value">{{ booking.departure_date }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Time:</span>
+                        <span class="value">{{ booking.departure_time }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Seats:</span>
+                        <span class="value">{{ booking.seat_numbers }}</span>
+                    </div>
+                    <div class="detail-row total-row">
+                        <span class="label">Total Amount:</span>
+                        <span class="value"><strong>{{ booking.total_amount|currency }}</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Instructions -->
+            <div class="payment-card">
+                <h2><i class="fas fa-mobile-alt"></i> bKash Payment</h2>
+                
+                <div class="payment-instructions">
+                    <div class="instruction-step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <h4>Open bKash App</h4>
+                            <p>Open your bKash mobile app or dial *247#</p>
+                        </div>
+                    </div>
+                    
+                    <div class="instruction-step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <h4>Send Money</h4>
+                            <p>Select "Send Money" option</p>
+                        </div>
+                    </div>
+                    
+                    <div class="instruction-step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <h4>Enter Number</h4>
+                            <div class="bkash-number">
+                                <i class="fas fa-phone"></i>
+                                <span>{{ booking.bkash_number }}</span>
+                                <button type="button" class="copy-btn" onclick="copyBkashNumber('{{ booking.bkash_number }}')">
+                                    <i class="fas fa-copy"></i> Copy
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="instruction-step">
+                        <div class="step-number">4</div>
+                        <div class="step-content">
+                            <h4>Enter Amount</h4>
+                            <div class="amount-display">
+                                <span>{{ booking.total_amount|currency }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="instruction-step">
+                        <div class="step-number">5</div>
+                        <div class="step-content">
+                            <h4>Complete Payment</h4>
+                            <p>Enter your bKash PIN and complete the transaction</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Confirmation Form -->
+                <div class="payment-form-container">
+                    <h3>Enter Transaction Details</h3>
+                    <form method="POST" action="{{ url_for('passenger.confirm_ticket', booking_id=booking.booking_id) }}" class="payment-form">
+                        <div class="form-group">
+                            <label for="transaction_id">
+                                <i class="fas fa-receipt"></i> Transaction ID / TrxID
+                                <span class="required">*</span>
+                            </label>
+                            <input type="text" 
+                                   id="transaction_id" 
+                                   name="transaction_id" 
+                                   class="form-control" 
+                                   placeholder="e.g., 9BK1234567890"
+                                   required
+                                   pattern="[A-Za-z0-9]+"
+                                   minlength="10">
+                            <small class="help-text">
+                                <i class="fas fa-info-circle"></i> 
+                                You will receive the Transaction ID via SMS after successful payment
+                            </small>
+                        </div>
+
+                        <div class="form-actions">
+                            <a href="{{ url_for('passenger.bookings') }}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Back to My Bookings
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-check-circle"></i> Submit Payment
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Warning Notice -->
+                <div class="warning-notice">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <div>
+                        <strong>Important:</strong> Your booking will be automatically cancelled if payment is not confirmed within 20 minutes.
+                        Once you submit the transaction ID, your payment will be verified by our admin team.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+.confirm-ticket-section {
+    padding: 3rem 0;
+    min-height: calc(100vh - 200px);
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.confirm-ticket-container {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.booking-summary-card, .payment-card {
+    background: white;
+    border-radius: 12px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+}
+
+.booking-summary-card h2, .payment-card h2 {
+    color: #2c3e50;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.booking-summary-card h2 i {
+    color: #667eea;
+}
+
+.payment-card h2 i {
+    color: #e91e63;
+}
+
+.summary-details {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.75rem;
+    border-bottom: 1px solid #ecf0f1;
+}
+
+.detail-row .label {
+    color: #7f8c8d;
+    font-weight: 500;
+}
+
+.detail-row .value {
+    color: #2c3e50;
+    font-weight: 600;
+}
+
+.detail-row.total-row {
+    background: #f8f9fa;
+    border: none;
+    border-radius: 8px;
+    margin-top: 0.5rem;
+}
+
+.detail-row.total-row .value {
+    color: #667eea;
+    font-size: 1.25rem;
+}
+
+.payment-instructions {
+    margin: 2rem 0;
+}
+
+.instruction-step {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    align-items: flex-start;
+}
+
+.step-number {
+    background: linear-gradient(135deg, #e91e63, #f06292);
+    color: white;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    flex-shrink: 0;
+}
+
+.step-content {
+    flex: 1;
+}
+
+.step-content h4 {
+    color: #2c3e50;
+    margin-bottom: 0.5rem;
+}
+
+.step-content p {
+    color: #7f8c8d;
+    margin: 0;
+}
+
+.bkash-number {
+    background: #e91e63;
+    color: white;
+    padding: 1rem;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: 1.25rem;
+    font-weight: bold;
+}
+
+.bkash-number i {
+    font-size: 1.5rem;
+}
+
+.copy-btn {
+    background: white;
+    color: #e91e63;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    margin-left: auto;
+    transition: all 0.3s;
+}
+
+.copy-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+}
+
+.amount-display {
+    background: #667eea;
+    color: white;
+    padding: 1rem;
+    border-radius: 8px;
+    font-size: 1.5rem;
+    font-weight: bold;
+    text-align: center;
+}
+
+.payment-form-container {
+    background: #f8f9fa;
+    padding: 2rem;
+    border-radius: 10px;
+    margin-top: 2rem;
+}
+
+.payment-form-container h3 {
+    color: #2c3e50;
+    margin-bottom: 1.5rem;
+}
+
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: #2c3e50;
+    font-weight: 600;
+}
+
+.form-group label i {
+    color: #667eea;
+}
+
+.required {
+    color: #e74c3c;
+}
+
+.form-control {
+    width: 100%;
+    padding: 0.75rem;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: all 0.3s;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.help-text {
+    display: block;
+    margin-top: 0.5rem;
+    color: #7f8c8d;
+    font-size: 0.875rem;
+}
+
+.help-text i {
+    color: #3498db;
+}
+
+.form-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+    margin-top: 2rem;
+}
+
+.btn {
+    padding: 0.75rem 2rem;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+}
+
+.btn-secondary {
+    background: #95a5a6;
+    color: white;
+}
+
+.btn-secondary:hover {
+    background: #7f8c8d;
+}
+
+.warning-notice {
+    background: #fff3cd;
+    border: 2px solid #ffc107;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-top: 2rem;
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+}
+
+.warning-notice i {
+    color: #ff9800;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+
+.warning-notice strong {
+    color: #f57c00;
+}
+
+@media (max-width: 768px) {
+    .confirm-ticket-section {
+        padding: 1.5rem 0;
+    }
+    
+    .booking-summary-card, .payment-card {
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .detail-row {
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+    
+    .bkash-number {
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    .form-actions {
+        flex-direction: column;
+    }
+    
+    .btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+</style>
+
+<script>
+function copyBkashNumber(number) {
+    navigator.clipboard.writeText(number).then(() => {
+        const btn = event.target.closest('.copy-btn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+        btn.style.background = '#27ae60';
+        btn.style.color = 'white';
+        
+        setTimeout(() => {
+            btn.innerHTML = originalText;
+            btn.style.background = 'white';
+            btn.style.color = '#e91e63';
+        }, 2000);
+    });
+}
+
+// Form validation
+document.querySelector('.payment-form').addEventListener('submit', function(e) {
+    const trxId = document.getElementById('transaction_id').value.trim();
+    
+    if (trxId.length < 10) {
+        e.preventDefault();
+        alert('Transaction ID must be at least 10 characters long');
+        return false;
+    }
+    
+    if (!/^[A-Za-z0-9]+$/.test(trxId)) {
+        e.preventDefault();
+        alert('Transaction ID can only contain letters and numbers');
+        return false;
+    }
+    
+    return confirm('Are you sure you want to submit this transaction ID? Please make sure you have completed the payment.');
+});
+</script>
+{% endblock %}

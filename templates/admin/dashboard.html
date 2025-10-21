@@ -77,6 +77,10 @@
                     <i class="fas fa-calendar-plus"></i>
                     <span>Add Schedule</span>
                 </a>
+                <a href="{{ url_for('admin.pending_payments') }}" class="action-card highlight">
+                    <i class="fas fa-money-check-alt"></i>
+                    <span>Pending Payments</span>
+                </a>
                 <a href="{{ url_for('admin.reports') }}" class="action-card">
                     <i class="fas fa-chart-bar"></i>
                     <span>View Reports</span>
@@ -241,6 +245,20 @@
     display: block;
     font-weight: 600;
     color: var(--gray-800);
+}
+
+.action-card.highlight {
+    background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+    border: 2px solid #ffc107;
+}
+
+.action-card.highlight i {
+    color: #f39c12;
+}
+
+.action-card.highlight:hover {
+    transform: translateY(-5px) scale(1.02);
+    box-shadow: 0 10px 25px rgba(243, 156, 18, 0.3);
 }
 
 .recent-section,

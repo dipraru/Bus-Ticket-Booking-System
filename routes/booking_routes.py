@@ -183,8 +183,8 @@ def confirm_booking():
     result = execute_update(query, (booking_id, passenger_id, schedule_id, seat_numbers, num_seats, total_amount))
     
     if result:
-        flash('Booking created successfully! Please complete payment.', 'success')
-        return redirect(url_for('booking.payment', booking_id=booking_id))
+        flash('Booking created successfully! Please confirm your ticket with bKash payment.', 'success')
+        return redirect(url_for('passenger.confirm_ticket', booking_id=booking_id))
     else:
         flash('Booking failed. Please try again.', 'error')
         return redirect(url_for('booking.select_seats', schedule_id=schedule_id))

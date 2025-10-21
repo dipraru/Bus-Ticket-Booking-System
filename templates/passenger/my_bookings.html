@@ -77,7 +77,17 @@
                                class="btn-details">
                                 View Details
                             </a>
-                            {% if booking.booking_status == 'Confirmed' %}
+                            
+                            {% if booking.payment_status == 'Pending' and booking.booking_status == 'Pending' %}
+                                <a href="{{ url_for('passenger.confirm_ticket', booking_id=booking.booking_id) }}" 
+                                   class="btn-confirm">
+                                    <i class="fas fa-check-circle"></i> Confirm Ticket
+                                </a>
+                            {% elif booking.payment_status == 'Pending_Approval' %}
+                                <span class="status-badge pending-approval">
+                                    <i class="fas fa-clock"></i> Awaiting Payment Approval
+                                </span>
+                            {% elif booking.booking_status == 'Confirmed' %}
                                 <form action="{{ url_for('booking.cancel', booking_id=booking.booking_id) }}" 
                                       method="POST" style="display: inline;"
                                       onsubmit="return confirm('Are you sure you want to cancel this booking? 80% of the amount will be refunded.')">
@@ -102,4 +112,49 @@
         {% endif %}
     </div>
 </section>
+
+<style>
+.btn-confirm {
+    background: linear-gradient(135deg, #27ae60, #2ecc71);
+    color: white;
+    padding: 0.6rem 1.2rem;
+    border-radius: 6px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    transition: all 0.3s;
+    border: none;
+    cursor: pointer;
+}
+
+.btn-confirm:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(39, 174, 96, 0.3);
+}
+
+.status-badge {
+    padding: 0.6rem 1.2rem;
+    border-radius: 6px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.status-badge.pending-approval {
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffc107;
+}
+
+.booking-footer {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    align-items: center;
+}
+</style>
 {% endblock %}
+
