@@ -14,30 +14,42 @@
 
         {% if booking %}
         <div class="details-container">
-            <!-- Booking Information Card -->
-            <div class="details-card">
-                <div class="card-header">
-                    <h2><i class="fas fa-info-circle"></i> Booking Information</h2>
-                    <span class="status-badge status-{{ booking.booking_status|lower }}">
-                        {{ booking.booking_status }}
-                    </span>
-                </div>
-                <div class="card-body">
-                    <div class="detail-row">
-                        <span class="label">Booking ID:</span>
-                        <span class="value"><strong>{{ booking.booking_id }}</strong></span>
+            <!-- Booking Header with Key Information -->
+            <div class="booking-header-card">
+                <div class="header-main">
+                    <div class="booking-id-section">
+                        <span class="id-label">Booking ID</span>
+                        <span class="id-value">{{ booking.booking_id }}</span>
                     </div>
-                    <div class="detail-row">
-                        <span class="label">Booking Date:</span>
-                        <span class="value">{{ booking.booking_date.strftime('%d %B %Y, %I:%M %p') if booking.booking_date is not string else booking.booking_date }}</span>
-                    </div>
-                    <div class="detail-row">
-                        <span class="label">Payment Status:</span>
-                        <span class="value">
-                            <span class="payment-badge payment-{{ booking.payment_status|lower }}">
-                                {{ booking.payment_status }}
-                            </span>
+                    <div class="status-section">
+                        <span class="status-badge status-{{ booking.booking_status|lower }}">
+                            <i class="fas fa-check-circle"></i> {{ booking.booking_status }}
                         </span>
+                        <span class="payment-badge payment-{{ booking.payment_status|lower|replace('_', '-') }}">
+                            {% if booking.payment_status == 'Pending_Approval' %}
+                                <i class="fas fa-clock"></i> Pending Approval
+                            {% elif booking.payment_status == 'Paid' %}
+                                <i class="fas fa-check-circle"></i> Paid
+                            {% elif booking.payment_status == 'Failed' %}
+                                <i class="fas fa-times-circle"></i> Failed
+                            {% else %}
+                                <i class="fas fa-exclamation-circle"></i> {{ booking.payment_status }}
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+                <div class="header-details">
+                    <div class="detail-item">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span>{{ booking.booking_date.strftime('%d %b %Y, %I:%M %p') if booking.booking_date is not string else booking.booking_date }}</span>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-chair"></i>
+                        <span>{{ booking.num_seats }} Seat{{ 's' if booking.num_seats > 1 else '' }} - {{ booking.seat_numbers }}</span>
+                    </div>
+                    <div class="detail-item amount-item">
+                        <i class="fas fa-wallet"></i>
+                        <span>Total: <strong>{{ booking.total_amount|currency }}</strong></span>
                     </div>
                 </div>
             </div>
@@ -189,14 +201,6 @@
                     <i class="fas fa-check-circle"></i> Confirm Ticket with bKash
                 </a>
                 {% endif %}
-                {% if booking.booking_status == 'Confirmed' %}
-                <form method="POST" action="{{ url_for('booking.cancel', booking_id=booking.booking_id) }}" 
-                      onsubmit="return confirm('Are you sure you want to cancel this booking? Refund will be processed within 5-7 business days.');">
-                    <button type="submit" class="btn-cancel">
-                        <i class="fas fa-times-circle"></i> Cancel Booking
-                    </button>
-                </form>
-                {% endif %}
                 <button onclick="window.print()" class="btn-print">
                     <i class="fas fa-print"></i> Print Ticket
                 </button>
@@ -262,6 +266,81 @@
     margin: 0 auto;
 }
 
+/* New improved booking header styles */
+.booking-header-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+    overflow: hidden;
+    color: white;
+}
+
+.header-main {
+    padding: 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.booking-id-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.id-label {
+    font-size: 0.875rem;
+    opacity: 0.9;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.id-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    font-family: 'Courier New', monospace;
+    letter-spacing: 1px;
+}
+
+.status-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: flex-end;
+}
+
+.header-details {
+    padding: 1.5rem 2rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+}
+
+.header-details .detail-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 1rem;
+}
+
+.header-details .detail-item i {
+    font-size: 1.25rem;
+    opacity: 0.9;
+}
+
+.header-details .amount-item {
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.header-details .amount-item strong {
+    color: #ffd700;
+    font-size: 1.3rem;
+}
+
 .details-card {
     background: white;
     border-radius: 12px;
@@ -318,57 +397,72 @@
 }
 
 .status-badge {
-    padding: 0.5rem 1rem;
-    border-radius: 20px;
+    padding: 0.6rem 1.2rem;
+    border-radius: 25px;
     font-weight: 600;
     font-size: 0.875rem;
     text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(255, 255, 255, 0.25);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
 .status-confirmed {
-    background: var(--success-light);
-    color: var(--success-color);
+    background: rgba(76, 175, 80, 0.2);
+    color: #fff;
+    border-color: rgba(76, 175, 80, 0.4);
 }
 
 .status-pending {
-    background: var(--warning-light);
-    color: var(--warning-color);
+    background: rgba(255, 193, 7, 0.2);
+    color: #fff;
+    border-color: rgba(255, 193, 7, 0.4);
 }
 
 .status-cancelled {
-    background: var(--danger-light);
-    color: var(--danger-color);
+    background: rgba(244, 67, 54, 0.2);
+    color: #fff;
+    border-color: rgba(244, 67, 54, 0.4);
 }
 
 .payment-badge {
-    padding: 0.25rem 0.75rem;
-    border-radius: 12px;
+    padding: 0.6rem 1rem;
+    border-radius: 20px;
     font-weight: 600;
     font-size: 0.875rem;
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.5rem;
+    background: rgba(255, 255, 255, 0.25);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
 .payment-paid {
-    background: var(--success-light);
-    color: var(--success-color);
+    background: rgba(76, 175, 80, 0.2);
+    color: #fff;
+    border-color: rgba(76, 175, 80, 0.4);
 }
 
 .payment-pending {
-    background: var(--warning-light);
-    color: var(--warning-color);
+    background: rgba(255, 193, 7, 0.2);
+    color: #fff;
+    border-color: rgba(255, 193, 7, 0.4);
 }
 
 .payment-pending-approval {
-    background: #fff3cd;
-    color: #856404;
-    border: 1px solid #ffc107;
+    background: rgba(255, 193, 7, 0.25);
+    color: #fff;
+    border: 1px solid rgba(255, 193, 7, 0.4);
 }
 
 .payment-failed {
-    background: var(--danger-light);
-    color: var(--danger-color);
+    background: rgba(244, 67, 54, 0.2);
+    color: #fff;
+    border-color: rgba(244, 67, 54, 0.4);
 }
 
 .detail-row.highlighted {
@@ -580,6 +674,24 @@ code {
 }
 
 @media (max-width: 768px) {
+    .header-main {
+        padding: 1.5rem;
+    }
+    
+    .id-value {
+        font-size: 1.25rem;
+    }
+    
+    .header-details {
+        padding: 1rem 1.5rem;
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+    
+    .status-section {
+        align-items: flex-start;
+    }
+    
     .route-points {
         flex-direction: column;
         align-items: flex-start;
@@ -593,7 +705,7 @@ code {
         flex-direction: column;
     }
     
-    .btn-cancel, .btn-print {
+    .btn-cancel, .btn-print, .btn-confirm {
         width: 100%;
         justify-content: center;
     }

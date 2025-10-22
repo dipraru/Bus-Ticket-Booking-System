@@ -409,23 +409,6 @@ def confirm_ticket(booking_id):
         """, (transaction_id, booking_id))
         
         if result:
-            # Update seat availability
-            seats = booking['seat_numbers'].split(',')
-            for seat in seats:
-                seat = seat.strip()
-                execute_update("""
-                    UPDATE seat_availability 
-                    SET is_available = FALSE, booking_id = %s
-                    WHERE schedule_id = %s AND seat_number = %s
-                """, (booking_id, booking['schedule_id'], seat))
-            
-            # Update schedule available seats
-            execute_update("""
-                UPDATE schedules 
-                SET available_seats = GREATEST(0, available_seats - %s)
-                WHERE schedule_id = %s
-            """, (booking['num_seats'], booking['schedule_id']))
-            
             flash('Payment submitted successfully! Your transaction is pending admin approval.', 'success')
             return redirect(url_for('passenger.booking_details', booking_id=booking_id))
         elif result == 0:

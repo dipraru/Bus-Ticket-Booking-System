@@ -99,20 +99,20 @@
                 <div id="fareBreakdown" style="display: none;">
                     <div class="summary-row">
                         <span>Base Fare:</span>
-                        <span id="baseFare">₹0.00</span>
+                        <span id="baseFare">{{ 0|currency }}</span>
                     </div>
                     <div class="summary-row">
                         <span>GST (18%):</span>
-                        <span id="gst">₹0.00</span>
+                        <span id="gst">{{ 0|currency }}</span>
                     </div>
                     <div class="summary-row">
                         <span>Service Charge:</span>
-                        <span id="serviceCharge">₹50.00</span>
+                        <span id="serviceCharge">{{ 50|currency }}</span>
                     </div>
                     <hr>
                     <div class="summary-row total">
                         <span>Total Amount:</span>
-                        <span id="totalFare">₹0.00</span>
+                        <span id="totalFare">{{ 0|currency }}</span>
                     </div>
                 </div>
                 <button type="submit" form="seatForm" class="btn-proceed" id="proceedBtn" disabled>
@@ -125,7 +125,12 @@
 
 <script>
 const baseFarePerSeat = {{ schedule.fare_amount }};
+const serviceCharge = 50;
 let selectedSeats = [];
+
+function formatCurrency(amount) {
+    return `৳${Number(amount).toFixed(2)}`;
+}
 
 function updateSelection() {
     const checkboxes = document.querySelectorAll('input[name="seats"]:checked');
@@ -145,8 +150,7 @@ function updateSelection() {
         const numSeats = selectedSeats.length;
         const baseFare = baseFarePerSeat * numSeats;
         const gst = baseFare * 0.18;
-        const serviceCharge = 50;
-        const total = baseFare + gst + serviceCharge;
+    const total = baseFare + gst + serviceCharge;
         
         document.getElementById('selectedSeatsInfo').innerHTML = `
             <div class="selected-seats-list">
@@ -158,9 +162,10 @@ function updateSelection() {
             </div>
         `;
         
-        document.getElementById('baseFare').textContent = `₹${baseFare.toFixed(2)}`;
-        document.getElementById('gst').textContent = `₹${gst.toFixed(2)}`;
-        document.getElementById('totalFare').textContent = `₹${total.toFixed(2)}`;
+    document.getElementById('baseFare').textContent = formatCurrency(baseFare);
+    document.getElementById('gst').textContent = formatCurrency(gst);
+    document.getElementById('serviceCharge').textContent = formatCurrency(serviceCharge);
+    document.getElementById('totalFare').textContent = formatCurrency(total);
         
         document.getElementById('fareBreakdown').style.display = 'block';
         document.getElementById('proceedBtn').disabled = false;

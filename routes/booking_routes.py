@@ -140,7 +140,8 @@ def confirm_booking():
     """Confirm booking and create booking record"""
     passenger_id = session['passenger_id']
     schedule_id = request.form.get('schedule_id')
-    selected_seats = request.form.getlist('seats')
+    raw_selected_seats = request.form.getlist('seats')
+    selected_seats = [seat.strip() for seat in raw_selected_seats if seat.strip()]
     
     if not selected_seats:
         flash('Please select at least one seat', 'error')
@@ -183,6 +184,43 @@ def confirm_booking():
     result = execute_update(query, (booking_id, passenger_id, schedule_id, seat_numbers, num_seats, total_amount))
     
     if result:
+        # Reserve selected seats immediately to reflect availability in UI
+        locked_seats = []
+        seat_lock_failed = False
+        for seat in selected_seats:
+            update_count = execute_update("""
+                UPDATE seat_availability 
+                SET is_available = FALSE, booking_id = %s
+                WHERE schedule_id = %s
+                  AND seat_number = %s
+                  AND is_available = TRUE
+            """, (booking_id, schedule_id, seat))
+            if update_count:
+                locked_seats.append(seat)
+            else:
+                seat_lock_failed = True
+                break
+
+        if seat_lock_failed:
+            # Release any seats we locked before aborting
+            for seat in locked_seats:
+                execute_update("""
+                    UPDATE seat_availability 
+                    SET is_available = TRUE, booking_id = NULL
+                    WHERE schedule_id = %s AND seat_number = %s AND booking_id = %s
+                """, (schedule_id, seat, booking_id))
+            # Remove the booking record so user can retry cleanly
+            execute_update("DELETE FROM bookings WHERE booking_id = %s", (booking_id,))
+            flash('Selected seats were just booked by another passenger. Please pick different seats.', 'error')
+            return redirect(url_for('booking.select_seats', schedule_id=schedule_id))
+
+        # Reduce available seats for the schedule to keep counts accurate
+        execute_update("""
+            UPDATE schedules 
+            SET available_seats = GREATEST(0, available_seats - %s)
+            WHERE schedule_id = %s
+        """, (num_seats, schedule_id))
+
         flash('Booking created successfully! Please confirm your ticket with bKash payment.', 'success')
         return redirect(url_for('passenger.confirm_ticket', booking_id=booking_id))
     else:
