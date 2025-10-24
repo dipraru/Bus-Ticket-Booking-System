@@ -107,7 +107,11 @@ function createFlashContainer() {
  * Format currency
  */
 function formatCurrency(amount) {
-    return '₹' + parseFloat(amount).toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
+    const numeric = parseFloat(amount);
+    if (Number.isNaN(numeric)) {
+        return '৳0.00';
+    }
+    return '৳' + numeric.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
 }
 
 /**
