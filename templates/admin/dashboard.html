@@ -80,6 +80,9 @@
                 <a href="{{ url_for('admin.pending_payments') }}" class="action-card highlight">
                     <i class="fas fa-money-check-alt"></i>
                     <span>Pending Payments</span>
+                    {% if stats.pending_approvals and stats.pending_approvals > 0 %}
+                    <span class="notification-badge">{{ stats.pending_approvals }}</span>
+                    {% endif %}
                 </a>
                 <a href="{{ url_for('admin.reports') }}" class="action-card">
                     <i class="fas fa-chart-bar"></i>
@@ -250,6 +253,7 @@
 .action-card.highlight {
     background: linear-gradient(135deg, #fff3cd, #ffeaa7);
     border: 2px solid #ffc107;
+    position: relative;
 }
 
 .action-card.highlight i {
@@ -259,6 +263,35 @@
 .action-card.highlight:hover {
     transform: translateY(-5px) scale(1.02);
     box-shadow: 0 10px 25px rgba(243, 156, 18, 0.3);
+}
+
+.notification-badge {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    background: #e74c3c;
+    color: white;
+    border-radius: 50%;
+    min-width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(231, 76, 60, 0.4);
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 2px 8px rgba(231, 76, 60, 0.4);
+    }
+    50% {
+        transform: scale(1.1);
+        box-shadow: 0 4px 12px rgba(231, 76, 60, 0.6);
+    }
 }
 
 .recent-section,

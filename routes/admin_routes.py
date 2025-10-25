@@ -136,6 +136,12 @@ def dashboard():
     stats['total_buses'] = execute_single("SELECT COUNT(*) as count FROM buses")['count']
     stats['total_bookings'] = execute_single("SELECT COUNT(*) as count FROM bookings")['count']
     
+    # Pending payment approvals count
+    stats['pending_approvals'] = execute_single("""
+        SELECT COUNT(*) as count FROM bookings 
+        WHERE payment_status = 'Pending_Approval'
+    """)['count']
+    
     # Revenue statistics
     revenue_stats = execute_single("""
         SELECT 
