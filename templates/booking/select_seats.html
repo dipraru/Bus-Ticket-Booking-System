@@ -124,7 +124,7 @@
 </section>
 
 <script>
-const baseFarePerSeat = {{ schedule.fare_amount }};
+const baseFarePerSeat = parseFloat('{{ schedule.fare_amount|default(0) }}') || 0;
 const serviceCharge = 50;
 let selectedSeats = [];
 
@@ -150,7 +150,7 @@ function updateSelection() {
         const numSeats = selectedSeats.length;
         const baseFare = baseFarePerSeat * numSeats;
         const gst = baseFare * 0.18;
-    const total = baseFare + gst + serviceCharge;
+        const total = baseFare + gst + serviceCharge;
         
         document.getElementById('selectedSeatsInfo').innerHTML = `
             <div class="selected-seats-list">
@@ -162,10 +162,10 @@ function updateSelection() {
             </div>
         `;
         
-    document.getElementById('baseFare').textContent = formatCurrency(baseFare);
-    document.getElementById('gst').textContent = formatCurrency(gst);
-    document.getElementById('serviceCharge').textContent = formatCurrency(serviceCharge);
-    document.getElementById('totalFare').textContent = formatCurrency(total);
+        document.getElementById('baseFare').textContent = formatCurrency(baseFare);
+        document.getElementById('gst').textContent = formatCurrency(gst);
+        document.getElementById('serviceCharge').textContent = formatCurrency(serviceCharge);
+        document.getElementById('totalFare').textContent = formatCurrency(total);
         
         document.getElementById('fareBreakdown').style.display = 'block';
         document.getElementById('proceedBtn').disabled = false;
