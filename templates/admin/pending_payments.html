@@ -62,7 +62,7 @@
                                     </div>
                                     <div class="detail">
                                         <span class="label">Time:</span>
-                                        <span class="value">{{ payment.departure_time }}</span>
+                                        <span class="value">{{ payment.departure_time|timeformat }}</span>
                                     </div>
                                     <div class="detail">
                                         <span class="label">Seats:</span>
@@ -79,7 +79,7 @@
                                         <span class="label">Transaction ID:</span>
                                         <span class="value transaction-id">
                                             <strong>{{ payment.transaction_id }}</strong>
-                                            <button type="button" class="copy-btn" onclick="copyText('{{ payment.transaction_id }}')">
+                                            <button type="button" class="copy-btn" onclick="copyText('{{ payment.transaction_id }}', this)">
                                                 <i class="fas fa-copy"></i>
                                             </button>
                                         </span>
@@ -408,9 +408,8 @@
 </style>
 
 <script>
-function copyText(text) {
+function copyText(text, btn) {
     navigator.clipboard.writeText(text).then(() => {
-        const btn = event.target.closest('.copy-btn');
         const originalHTML = btn.innerHTML;
         btn.innerHTML = '<i class="fas fa-check"></i>';
         btn.style.background = '#27ae60';

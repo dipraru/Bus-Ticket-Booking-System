@@ -79,7 +79,7 @@
                         <label for="status">Status *</label>
                         <select id="status" name="status" class="form-control" required>
                             <option value="Active" {% if schedule.status == 'Active' %}selected{% endif %}>Active</option>
-                            <option value="Inactive" {% if schedule.status == 'Inactive' %}selected{% endif %}>Inactive</option>
+                            <option value="Cancelled" {% if schedule.status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
                             <option value="Completed" {% if schedule.status == 'Completed' %}selected{% endif %}>Completed</option>
                         </select>
                     </div>

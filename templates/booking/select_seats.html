@@ -30,11 +30,11 @@
                 </div>
                 <div class="detail-row">
                     <span>Departure:</span>
-                    <strong>{{ schedule.departure_time }}</strong>
+                    <strong>{{ schedule.departure_time|timeformat }}</strong>
                 </div>
                 <div class="detail-row">
                     <span>Arrival:</span>
-                    <strong>{{ schedule.arrival_time }}</strong>
+                    <strong>{{ schedule.arrival_time|timeformat }}</strong>
                 </div>
                 <div class="detail-row">
                     <span>Fare per seat:</span>
@@ -102,8 +102,8 @@
                         <span id="baseFare">{{ 0|currency }}</span>
                     </div>
                     <div class="summary-row">
-                        <span>GST (18%):</span>
-                        <span id="gst">{{ 0|currency }}</span>
+                        <span>Tax (18%):</span>
+                        <span id="tax">{{ 0|currency }}</span>
                     </div>
                     <div class="summary-row">
                         <span>Service Charge:</span>
@@ -149,8 +149,8 @@ function updateSelection() {
     if (selectedSeats.length > 0) {
         const numSeats = selectedSeats.length;
         const baseFare = baseFarePerSeat * numSeats;
-        const gst = baseFare * 0.18;
-        const total = baseFare + gst + serviceCharge;
+        const tax = baseFare * 0.18;
+        const total = baseFare + tax + serviceCharge;
         
         document.getElementById('selectedSeatsInfo').innerHTML = `
             <div class="selected-seats-list">
@@ -163,7 +163,7 @@ function updateSelection() {
         `;
         
         document.getElementById('baseFare').textContent = formatCurrency(baseFare);
-        document.getElementById('gst').textContent = formatCurrency(gst);
+        document.getElementById('tax').textContent = formatCurrency(tax);
         document.getElementById('serviceCharge').textContent = formatCurrency(serviceCharge);
         document.getElementById('totalFare').textContent = formatCurrency(total);
         

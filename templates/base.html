@@ -71,30 +71,26 @@
             <div class="footer-grid">
                 <div class="footer-col">
                     <h3><i class="fas fa-bus"></i> Bus Booking</h3>
-                    <p>Your trusted partner for comfortable and affordable bus travel across India.</p>
-                    <div class="social-links">
-                        <a href="#"><i class="fab fa-facebook"></i></a>
-                        <a href="#"><i class="fab fa-twitter"></i></a>
-                        <a href="#"><i class="fab fa-instagram"></i></a>
-                        <a href="#"><i class="fab fa-linkedin"></i></a>
-                    </div>
+                    <p>Reliable and convenient online intercity bus ticket booking across Bangladesh.</p>
                 </div>
                 <div class="footer-col">
                     <h4>Quick Links</h4>
                     <ul>
                         <li><a href="{{ url_for('index') }}">Home</a></li>
                         <li><a href="{{ url_for('routes') }}">All Routes</a></li>
-                        <li><a href="{{ url_for('about') }}">About Us</a></li>
-                        <li><a href="{{ url_for('contact') }}">Contact</a></li>
+                        {% if session.passenger_id %}
+                            <li><a href="{{ url_for('passenger.bookings') }}">My Bookings</a></li>
+                            <li><a href="{{ url_for('passenger.profile') }}">Profile</a></li>
+                        {% else %}
+                            <li><a href="{{ url_for('passenger.login') }}">Passenger Login</a></li>
+                            <li><a href="{{ url_for('passenger.register') }}">Register</a></li>
+                        {% endif %}
                     </ul>
                 </div>
                 <div class="footer-col">
-                    <h4>Support</h4>
+                    <h4>Administration</h4>
                     <ul>
-                        <li><a href="#">Help Center</a></li>
-                        <li><a href="#">FAQs</a></li>
-                        <li><a href="#">Terms & Conditions</a></li>
-                        <li><a href="#">Privacy Policy</a></li>
+                        <li><a href="{{ url_for('admin.login') }}">Admin Portal</a></li>
                     </ul>
                 </div>
                 <div class="footer-col">
@@ -107,7 +103,7 @@
                 </div>
             </div>
             <div class="footer-bottom">
-                <p>&copy; {{ current_year }} Bus Ticket Booking System. All rights reserved. | Database Project</p>
+                <p>&copy; {{ current_year }} Bus Ticket Booking System. All rights reserved.</p>
             </div>
         </div>
     </footer>

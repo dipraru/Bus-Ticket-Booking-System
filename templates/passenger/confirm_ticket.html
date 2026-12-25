@@ -28,7 +28,7 @@
                     </div>
                     <div class="detail-row">
                         <span class="label">Time:</span>
-                        <span class="value">{{ booking.departure_time }}</span>
+                        <span class="value">{{ booking.departure_time|timeformat }}</span>
                     </div>
                     <div class="detail-row">
                         <span class="label">Seats:</span>
@@ -69,7 +69,7 @@
                             <div class="bkash-number">
                                 <i class="fas fa-phone"></i>
                                 <span>{{ booking.bkash_number }}</span>
-                                <button type="button" class="copy-btn" onclick="copyBkashNumber('{{ booking.bkash_number }}')">
+                                <button type="button" class="copy-btn" onclick="copyBkashNumber('{{ booking.bkash_number }}', this)">
                                     <i class="fas fa-copy"></i> Copy
                                 </button>
                             </div>
@@ -443,9 +443,8 @@
 </style>
 
 <script>
-function copyBkashNumber(number) {
+function copyBkashNumber(number, btn) {
     navigator.clipboard.writeText(number).then(() => {
-        const btn = event.target.closest('.copy-btn');
         const originalText = btn.innerHTML;
         btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
         btn.style.background = '#27ae60';
